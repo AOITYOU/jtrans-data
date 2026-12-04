@@ -799,19 +799,17 @@ function buildSitemapData(payload, derived) {
   ]);
   for (const version of Array.isArray(payload.versions) ? payload.versions : []) {
     if (!version?.label || !version?.key) continue;
-    const base = `https://jtrans.aoiserver.com/minecraft/${encodeURIComponent(version.label)}/`;
-    urls.add(base);
-    const supported = derived?.supportedLoadersByVersion?.get(version.key);
-    for (const [code, loader] of Object.entries(payload.loaders || {})) {
-      if (supported ? !supported.has(code) : !(payload.mods || []).some((mod) => Array.isArray(mod?.[version.key]) && mod[version.key].includes(code))) continue;
-      urls.add(base + loaderSlug(loader?.label, code) + "/");
-    }
+    // ローダー別ページは noindex なので載せない（renderMinecraftLanding を参照）。
+    urls.add(`https://jtrans.aoiserver.com/minecraft/${encodeURIComponent(version.label)}/`);
   }
+  // lastmod はリリースごとに中身が変わる一覧系ページにだけ付ける。
+  // MODページ全件に同じ日付を付けると、Googleが lastmod 自体を信用しなくなる。
+  const listingURLs = new Set(urls);
   for (const mod of payload.mods || []) {
     if (isIndexableMod(mod)) urls.add(canonicalModURL(mod));
   }
   const rows = Array.from(urls).map((loc) =>
-    `  <url>\n    <loc>${escapeXML(loc)}</loc>${releaseDate ? `\n    <lastmod>${releaseDate}</lastmod>` : ""}\n  </url>`,
+    `  <url>\n    <loc>${escapeXML(loc)}</loc>${releaseDate && listingURLs.has(loc) ? `\n    <lastmod>${releaseDate}</lastmod>` : ""}\n  </url>`,
   );
   const data = {
     xml: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>\n`,
@@ -1081,7 +1079,9 @@ function renderMinecraftLanding(payload, resolved, derived) {
     <nav class="filter-links" aria-label="ローダーで絞り込む"><a class="filter-link${loaderCode ? "" : " active"}" href="/minecraft/${encodeURIComponent(version.label)}/">すべて</a>${loaderNav}</nav>
     <section class="panel"><h2 class="sr-only">${escapeHTML(pageName)}一覧</h2><ol class="mod-list">${list}</ol></section>
   </main>`;
-  return renderShell({ title: `${pageName} | jtrans`, description, canonical, body, jsonLd });
+  // ローダー別ページ（/minecraft/1.20.1/forge/ など）はバージョン別ページの部分集合で、
+  // ほぼ同じMOD一覧の繰り返しになるため noindex にしてサイトマップからも外す（2026-12-04）。
+  return renderShell({ title: `${pageName} | jtrans`, description, canonical, body, jsonLd, robots: loaderCode ? "noindex,follow" : "index,follow" });
 }
 
 function renderGuidePage(payload) {

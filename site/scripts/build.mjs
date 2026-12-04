@@ -159,6 +159,10 @@ async function loadReleaseDataText() {
 }
 
 const payload = JSON.parse(await loadReleaseDataText());
+// MOD名の前後の空白（例: " Integrated Dungeons and Structures"）がtitleや見出しに出ないようにする。
+for (const mod of Array.isArray(payload.mods) ? payload.mods : []) {
+  if (mod && typeof mod.name === "string") mod.name = mod.name.trim();
+}
 const { files, counts } = prerenderSite(payload, html);
 let totalBytes = 0;
 const madeDirs = new Set();
