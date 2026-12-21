@@ -761,6 +761,29 @@ const MIN_INDEX_SAMPLES = 5;
 export function setModSamples(map) {
   MOD_SAMPLES = map && typeof map === "object" ? map : null;
 }
+let MODPACK_SAMPLES = null;
+export function setModpackSamples(map) {
+  MODPACK_SAMPLES = map && typeof map === "object" ? map : null;
+}
+function modpackList(payload) {
+  return (Array.isArray(payload?.modpacks) ? payload.modpacks : []).filter((pack) => pack?.id && pack?.name && /^[a-z0-9_-]+$/i.test(pack.id));
+}
+function modpackURL(pack) {
+  return `https://jtrans.aoiserver.com/modpacks/${encodeURIComponent(pack.id)}/`;
+}
+function asList(value) {
+  return Array.isArray(value) ? value : value ? String(value).split(/\s*\/\s*/) : [];
+}
+// 訳がごく少ないパック（数件の画面文言だけ等）は薄いページになるので検索には出さない
+function isIndexableModpack(pack) {
+  const data = MODPACK_SAMPLES?.[pack.id];
+  const total = data?.total || (pack.questLanguageKeys || 0) + (pack.questTextOccurrences || 0) + (pack.uiSourceStrings || 0);
+  return total >= 50;
+}
+function modpackLoaders(payload, pack) {
+  return asList(pack.loaders).flatMap((code) => String(code).split("")).map((code) => payload.loaders?.[code]?.label || code).filter((v, i, a) => a.indexOf(v) === i);
+}
+
 function modSamples(mod) {
   return MOD_SAMPLES?.[mod?.id] || null;
 }
@@ -813,6 +836,10 @@ function buildSitemapData(payload, derived) {
     if (!version?.label || !version?.key) continue;
     // ローダー別ページは noindex なので載せない（renderMinecraftLanding を参照）。
     urls.add(`https://jtrans.aoiserver.com/minecraft/${encodeURIComponent(version.label)}/`);
+  }
+  if (modpackList(payload).length) {
+    urls.add("https://jtrans.aoiserver.com/modpacks/");
+    for (const pack of modpackList(payload)) if (isIndexableModpack(pack)) urls.add(modpackURL(pack));
   }
   // lastmod はリリースごとに中身が変わる一覧系ページにだけ付ける。
   // MODページ全件に同じ日付を付けると、Googleが lastmod 自体を信用しなくなる。
@@ -1106,6 +1133,83 @@ function renderMinecraftLanding(payload, resolved, derived) {
   return renderShell({ title: `${pageName} | jtrans`, description, canonical, body, jsonLd, robots: loaderCode ? "noindex,follow" : "index,follow" });
 }
 
+function renderModpackPage(payload, pack) {
+  const data = MODPACK_SAMPLES?.[pack.id] || null;
+  const samples = Array.isArray(data?.samples) ? data.samples : [];
+  const mc = asList(pack.minecraft);
+  const loaders = modpackLoaders(payload, pack);
+  const canonical = modpackURL(pack);
+  const name = String(pack.name);
+  const stats = [];
+  const questCount = data?.counts?.find(([k]) => k === "クエスト")?.[1] || pack.questTextOccurrences || pack.questLanguageKeys;
+  const uiCount = data?.counts?.find(([k]) => k === "画面・メニュー")?.[1] || pack.uiSourceStrings;
+  if (questCount) stats.push(["クエスト文", `${formatInteger(questCount)}件`]);
+  if (uiCount) stats.push(["独自画面・メニュー", `${formatInteger(uiCount)}件`]);
+  if (pack.standardLangKeys) stats.push(["同梱MODの追加訳", `${formatInteger(pack.standardLangKeys)}件`]);
+  if (pack.packVersion) stats.push(["対応パック版", String(pack.packVersion)]);
+  const chapters = pack.questChapters && typeof pack.questChapters === "object" ? Object.entries(pack.questChapters).filter(([, n]) => Number.isFinite(n)) : [];
+  const what = [questCount ? "クエスト" : "", uiCount ? "独自の画面" : ""].filter(Boolean).join("と") || "独自の表示";
+  const description = `${name}を日本語化するには、翻訳MOD「jtrans」を入れるだけ。${what}の英語を日本語にします${questCount ? `（クエスト文${formatInteger(questCount)}件）` : ""}。Minecraft ${mc.join(" / ") || "—"}${loaders.length ? `（${loaders.join(" / ")}）` : ""}${pack.packVersion ? `・パック版 ${pack.packVersion}` : ""}に対応。`;
+  const sampleHTML = samples.length
+    ? `<section class="panel samples"><div class="section-head"><h2>翻訳例</h2><p>英語の原文と jtrans の訳</p></div><div class="table-wrap"><table class="sample-table pair-table"><thead><tr><th>種類</th><th>英語</th><th>日本語</th></tr></thead><tbody>${samples.map((entry) => `<tr><th>${escapeHTML(entry.kind)}</th><td data-label="英語" lang="en">${escapeHTML(entry.en)}</td><td data-label="日本語" lang="ja">${escapeHTML(entry.ja)}</td></tr>`).join("")}</tbody></table></div><p class="muted samples-note">jtrans ${escapeHTML(payload.release?.version ? `v${payload.release.version}` : "")} の翻訳データから自動で選んだ例です。</p></section>`
+    : "";
+  const chapterHTML = chapters.length
+    ? `<section class="panel"><div class="section-head"><h2>クエストの章</h2><p>${formatInteger(chapters.length)}章</p></div><dl class="breakdown">${chapters.map(([id, n]) => `<div><dt><code>${escapeHTML(id)}</code></dt><dd>${formatInteger(n)}</dd></div>`).join("")}</dl></section>`
+    : "";
+  const notes = (Array.isArray(pack.notes) ? pack.notes : []).filter((n) => typeof n === "string" && n.trim());
+  const others = modpackList(payload).filter((other) => other.id !== pack.id);
+  const body = `<main class="page">
+    <nav class="breadcrumbs" aria-label="パンくず"><a href="/">jtrans</a><span>/</span><a href="/modpacks/">MODパック</a><span>/</span><span>${escapeHTML(name)}</span></nav>
+    <section class="hero compact"><h1>${escapeHTML(name)} <span>日本語化</span></h1><p class="page-meta">MODパック · Minecraft ${escapeHTML(mc.join(" / ") || "—")}${loaders.length ? ` · ${escapeHTML(loaders.join(" / "))}` : ""}</p><p class="page-lede">jtransを入れると、${escapeHTML(name)}の${escapeHTML(what)}が日本語になります。MODパック独自の文章は、jtransがパックを見分けて自動で切り替えます。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></section>
+    ${stats.length ? `<section class="panel"><div class="section-head"><h2>翻訳の範囲</h2></div><dl class="breakdown">${stats.map(([k, v]) => `<div><dt>${escapeHTML(k)}</dt><dd>${escapeHTML(v)}</dd></div>`).join("")}</dl>${notes.length ? `<ul class="notes">${notes.map((n) => `<li>${escapeHTML(n)}</li>`).join("")}</ul>` : ""}${pack.settingsName ? `<p class="muted samples-note">jtransの設定画面の一覧では「${escapeHTML(pack.settingsName)}」として表示されます。</p>` : ""}</section>` : ""}
+    ${sampleHTML}
+    ${chapterHTML}
+    <section class="panel"><div class="section-head"><h2>ほかの対応MODパック</h2></div><div class="related-grid">${others.map((other) => `<a href="/modpacks/${encodeURIComponent(other.id)}/">${escapeHTML(other.name)}<span aria-hidden="true">→</span></a>`).join("")}</div></section>
+  </main>`;
+  return renderShell({
+    title: `${name} 日本語化 | MODパックのクエスト翻訳 - jtrans`,
+    description,
+    canonical,
+    body,
+    robots: isIndexableModpack(pack) ? "index,follow" : "noindex,follow",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        { "@type": "WebPage", "@id": canonical, "url": canonical, "name": `${name} 日本語化 | jtrans`, "description": description, "inLanguage": "ja", "isPartOf": { "@id": "https://jtrans.aoiserver.com/#website" }, "dateModified": payload.release?.date || undefined },
+        { "@type": "BreadcrumbList", "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "jtrans", "item": "https://jtrans.aoiserver.com/" },
+          { "@type": "ListItem", "position": 2, "name": "MODパック", "item": "https://jtrans.aoiserver.com/modpacks/" },
+          { "@type": "ListItem", "position": 3, "name": name, "item": canonical },
+        ] },
+      ],
+    },
+  });
+}
+
+function renderModpackIndex(payload) {
+  const packs = modpackList(payload);
+  const canonical = "https://jtrans.aoiserver.com/modpacks/";
+  const rows = packs.map((pack) => {
+    const data = MODPACK_SAMPLES?.[pack.id];
+    const quest = data?.counts?.find(([k]) => k === "クエスト")?.[1] || pack.questTextOccurrences || pack.questLanguageKeys || 0;
+    const ui = data?.counts?.find(([k]) => k === "画面・メニュー")?.[1] || pack.uiSourceStrings || 0;
+    return `<tr><th><a href="/modpacks/${encodeURIComponent(pack.id)}/">${escapeHTML(pack.name)}</a></th><td data-label="Minecraft">${escapeHTML(asList(pack.minecraft).join(" / ") || "—")}</td><td data-label="パック版">${escapeHTML(pack.packVersion || "—")}</td><td data-label="クエスト文">${quest ? `${formatInteger(quest)}件` : "—"}</td><td data-label="独自画面">${ui ? `${formatInteger(ui)}件` : "—"}</td></tr>`;
+  }).join("");
+  const description = `jtransが日本語化に対応しているMinecraftのMODパック${formatInteger(packs.length)}件の一覧。クエスト文や独自画面をどこまで翻訳しているか、対応しているパックの版を確認できます。`;
+  const body = `<main class="page">
+    <nav class="breadcrumbs" aria-label="パンくず"><a href="/">jtrans</a><span>/</span><span>MODパック</span></nav>
+    <section class="hero compact"><h1>MODパックの日本語化</h1><p class="page-lede">jtransは、MODパックに同梱されたMODに加えて、パック独自のクエスト文や画面も日本語にします。対応しているパックは次の${formatInteger(packs.length)}件です。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></section>
+    <section class="panel"><div class="table-wrap"><table class="support-table"><thead><tr><th>MODパック</th><th>Minecraft</th><th>パック版</th><th>クエスト文</th><th>独自画面</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted samples-note">一覧にないパックでも、同梱MODの表示はjtransの対応MODの範囲で日本語になります。</p></section>
+  </main>`;
+  return renderShell({
+    title: "MODパックの日本語化 | 対応パック一覧 - jtrans",
+    description,
+    canonical,
+    body,
+    jsonLd: { "@context": "https://schema.org", "@type": "CollectionPage", "@id": canonical, "url": canonical, "name": "MODパックの日本語化 | jtrans", "description": description, "inLanguage": "ja" },
+  });
+}
+
 function renderGuidePage(payload) {
   const modCount = Number.isFinite(payload.stats?.modCount) ? payload.stats.modCount : (payload.mods || []).length;
   const versions = (payload.versions || []).map((v) => v.label).filter(Boolean);
@@ -1127,7 +1231,7 @@ function renderGuidePage(payload) {
     <section class="panel"><div class="section-head"><h2>入れ方</h2></div><ol class="steps"><li><span><a href="${download}" target="_blank" rel="noopener noreferrer">CurseForge ↗</a>から、遊ぶ環境に合うjtransをダウンロード</span></li><li><span><code>.jar</code> ファイルを <code>mods</code> フォルダに入れる</span></li><li><span>Minecraftを起動する（jtrans側の設定は不要）</span></li></ol><p class="note">jtransは翻訳だけを入れるMODです。遊びたいMOD本体と、その前提MODは別に入れてください。</p></section>
     ${compare ? `<section class="panel"><div class="section-head"><h2>翻訳の前後比較</h2></div><div class="compare-list">${compare}</div></section>` : ""}
     <section class="panel"><div class="section-head"><h2>報告・要望</h2></div><p class="lead-sm">誤訳・未翻訳の報告や、対応してほしいMODの要望は、CurseForgeのコメント欄へ。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。元のMOD作者への問い合わせはご遠慮ください。</p><p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く ↗</a></p>${untranslated.length ? `<details class="fold"><summary>意図的に翻訳していないもの</summary><ul>${untranslated.map((note) => `<li>${escapeHTML(normalizeJtransBrand(note))}</li>`).join("")}</ul></details>` : ""}</section>
-    <section class="panel"><div class="section-head"><h2>よくある質問</h2></div><dl class="faq"><dt>一覧にない環境でも使えますか？</dt><dd>言語ファイルの翻訳は、一覧にない環境でも反映される場合があります。ただしMOD側の更新で一部が英語に戻ることがあり、ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。</dd><dt>すべての英語が日本語になりますか？</dt><dd>MODの作りによっては、独自の画面や動的な表示に英語が残る場合があります。</dd><dt>対応MODを探すには？</dt><dd><a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）から確認できます。</dd></dl></section>
+    <section class="panel"><div class="section-head"><h2>よくある質問</h2></div><dl class="faq"><dt>一覧にない環境でも使えますか？</dt><dd>言語ファイルの翻訳は、一覧にない環境でも反映される場合があります。ただしMOD側の更新で一部が英語に戻ることがあり、ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。</dd><dt>すべての英語が日本語になりますか？</dt><dd>MODの作りによっては、独自の画面や動的な表示に英語が残る場合があります。</dd><dt>MODパックのクエストも日本語になりますか？</dt><dd>対応しているMODパックでは、クエスト文や独自の画面も日本語になります。<a href="/modpacks/">対応MODパックの一覧</a>から確認できます。</dd><dt>対応MODを探すには？</dt><dd><a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）から確認できます。</dd></dl></section>
   </main>
   <script>document.querySelectorAll(".compare-range").forEach(function(r){var s=r.closest(".compare-stage");var u=function(){s.style.setProperty("--split",r.value+"%")};r.addEventListener("input",u);u();});</script>`;
   return renderShell({
@@ -1155,7 +1259,7 @@ function renderShell({ title, description, canonical, body, jsonLd = null, robot
 <title>${escapeHTML(title)}</title><meta name="description" content="${escapeHTML(description)}"><meta name="robots" content="${escapeHTML(robots)}">${canonical ? `<link rel="canonical" href="${escapeURL(canonical)}">` : ""}
 <meta name="theme-color" content="#0d0d0d"><meta property="og:type" content="website"><meta property="og:site_name" content="All Japanese Translate"><meta property="og:title" content="${escapeHTML(title)}"><meta property="og:description" content="${escapeHTML(description)}">${canonical ? `<meta property="og:url" content="${escapeURL(canonical)}">` : ""}<meta property="og:image" content="https://jtrans.aoiserver.com/og-image-3.png"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHTML(title)}"><meta name="twitter:description" content="${escapeHTML(description)}"><meta name="twitter:image" content="https://jtrans.aoiserver.com/og-image-3.png">
 <link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">${structured}
-${FONT_LINKS}<link rel="stylesheet" href="${PALETTE_CSS_HREF}"><link rel="stylesheet" href="${SEO_PAGE_CSS_HREF}"></head><body><a class="skip" href="#main">本文へ</a><header class="mast"><div class="mast-inner"><a class="brand" href="/" aria-label="All Japanese Translate ホーム"><img class="crest" src="${CREST_HREF}" width="32" height="32" alt=""><span class="brand-name">All Japanese Translate</span></a><nav aria-label="サイト内"><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a class="nav-download" href="https://www.curseforge.com/minecraft/mc-mods/jtrans" target="_blank" rel="noopener noreferrer"><span class="nav-long">CurseForgeで</span>ダウンロード ↗</a></nav></div></header><div id="main" tabindex="-1">${body}</div><footer><div><strong><img class="crest" src="${CREST_HREF}" width="28" height="28" alt="">All Japanese Translate</strong><p>jtransは各MODとは独立した非公式の翻訳MODです。© 2026 aoityou</p></div><nav aria-label="フッターリンク"><a href="https://www.curseforge.com/minecraft/mc-mods/jtrans/files/all" target="_blank" rel="noopener noreferrer">更新履歴 ↗</a><a href="https://www.curseforge.com/minecraft/mc-mods/jtrans/comments" target="_blank" rel="noopener noreferrer">報告・要望 ↗</a><a href="https://github.com/AOITYOU/jtrans-data" target="_blank" rel="noopener noreferrer">対応データ (GitHub) ↗</a></nav></footer></body></html>`;
+${FONT_LINKS}<link rel="stylesheet" href="${PALETTE_CSS_HREF}"><link rel="stylesheet" href="${SEO_PAGE_CSS_HREF}"></head><body><a class="skip" href="#main">本文へ</a><header class="mast"><div class="mast-inner"><a class="brand" href="/" aria-label="All Japanese Translate ホーム"><img class="crest" src="${CREST_HREF}" width="32" height="32" alt=""><span class="brand-name">All Japanese Translate</span></a><nav aria-label="サイト内"><a href="/modpacks/">MODパック</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a class="nav-download" href="https://www.curseforge.com/minecraft/mc-mods/jtrans" target="_blank" rel="noopener noreferrer"><span class="nav-long">CurseForgeで</span>ダウンロード ↗</a></nav></div></header><div id="main" tabindex="-1">${body}</div><footer><div><strong><img class="crest" src="${CREST_HREF}" width="28" height="28" alt="">All Japanese Translate</strong><p>jtransは各MODとは独立した非公式の翻訳MODです。© 2026 aoityou</p></div><nav aria-label="フッターリンク"><a href="https://www.curseforge.com/minecraft/mc-mods/jtrans/files/all" target="_blank" rel="noopener noreferrer">更新履歴 ↗</a><a href="https://www.curseforge.com/minecraft/mc-mods/jtrans/comments" target="_blank" rel="noopener noreferrer">報告・要望 ↗</a><a href="https://github.com/AOITYOU/jtrans-data" target="_blank" rel="noopener noreferrer">対応データ (GitHub) ↗</a></nav></footer></body></html>`;
 }
 
 function escapeScriptJSON(value) {
@@ -1304,6 +1408,12 @@ export function prerenderSite(payload, homeTemplateHTML) {
   put("guide/minecraft-mod-japanese/index.html", renderGuidePage(payload));
   put("index.html", renderHomeHTML(payload, derived, homeTemplateHTML));
   put("404.html", render404HTML());
+  if (modpackList(payload).length) {
+    put("modpacks/index.html", renderModpackIndex(payload));
+    for (const pack of modpackList(payload)) {
+      put(`modpacks/${assertSafeSegment(pack.id, "modpack id")}/index.html`, renderModpackPage(payload, pack));
+    }
+  }
 
   for (const version of Array.isArray(payload.versions) ? payload.versions : []) {
     if (!version?.label || !version?.key) continue;

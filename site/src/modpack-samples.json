@@ -1,0 +1,656 @@
+{
+ "_note": "scripts/mod-samples/make_mod_samples.py が生成。modpackページの「翻訳例」「翻訳の内訳」に使う。手で編集しないこと。",
+ "source": "jtrans-1.9.5.jar",
+ "release": "1.9.5",
+ "modpacks": {
+  "craftoria": {
+   "counts": [
+    [
+     "クエスト",
+     1870
+    ],
+    [
+     "画面・メニュー",
+     2
+    ]
+   ],
+   "total": 1872,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "The Tower is protected by a spell that prevents breaking blocks and harming enemies.",
+     "ja": "塔は魔法で守られており、ブロックを壊したり敵にダメージを与えたりできません。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "You can transform dirt to stone but you can't transform dirt to diamonds.",
+     "ja": "土を石に変えることはできますが、土をダイヤモンドに変えることはできません。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "why not just put those x items in a chest/barrel?",
+     "ja": "そのx個の材料を、チェストや樽へまとめて入れてみませんか？"
+    },
+    {
+     "kind": "クエスト",
+     "en": "This mod has a villager.",
+     "ja": "このMODには、村人の職業もあります。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "For manual mining before you have the Enchanter's Crossbow.",
+     "ja": "魔法使いのクロスボウを手に入れる前の、手動採掘向けです。"
+    }
+   ]
+  },
+  "bmc4": {
+   "counts": [
+    [
+     "クエスト",
+     382
+    ],
+    [
+     "画面・メニュー",
+     17
+    ]
+   ],
+   "total": 399,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "Craft a Diamond Magnum Torch",
+     "ja": "ダイヤモンドマグナムトーチを作る"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Once the dragon has fully matured, you can make it rideable by equipping a saddle onto the dragon.",
+     "ja": "ドラゴンが大人になったら、鞍をドラゴンに装備させると、乗れるようになります。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Kill a Ignited Revenant",
+     "ja": "イグナイテッドレヴナントを倒す"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Obtain a Nether Dragon Egg",
+     "ja": "ネザードラゴンの卵を手に入れる"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Acts as an upgraded, fire resistant shulker box. Safes can be locked with a key.",
+     "ja": "耐火性を備えた、シュルカーボックスの上位版です。金庫には鍵をかけられます。"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Visit our GitHub",
+     "ja": "GitHubを見る"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Join us on Discord!",
+     "ja": "Discordに参加！"
+    }
+   ]
+  },
+  "prominence2": {
+   "counts": [
+    [
+     "クエスト",
+     3138
+    ],
+    [
+     "画面・メニュー",
+     79
+    ]
+   ],
+   "total": 3217,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "Collect Eternal Crystals",
+     "ja": "永遠のクリスタルを集める"
+    },
+    {
+     "kind": "クエスト",
+     "en": "The Witch's Cauldron is an upgraded cauldron used to create magical substances and brews.",
+     "ja": "魔女の大釜は普通の大釜を強化したもので、魔法の素材や薬を作れます。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Don't touch me, or you will be shocked to the core.",
+     "ja": "触るなよ。骨の髄までビリビリくるぞ。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Desh can only be found on the Moon. It is a crucial Resource needed to get Tier 2 Rockets.",
+     "ja": "デッシュが見つかるのは月だけです。ティア2のロケットを作るために欠かせません。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Combining them always requires Redstone.",
+     "ja": "回路と印刷済みシリコンを組み合わせるにはレッドストーンが必要です。"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Discord Server",
+     "ja": "Discordサーバー"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "The Official Prominence Wiki has over 6 hours of content to read and guides to follow!",
+     "ja": "Prominenceの公式Wikiには、読み進めたりガイドを試したりできるコンテンツが6時間分以上あります！"
+    }
+   ]
+  },
+  "atm10": {
+   "counts": [
+    [
+     "クエスト",
+     2862
+    ]
+   ],
+   "total": 2862,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "With the Spiritus cycle maxed out, we can push a raw ore past 8x the yield of a normal smelt.",
+     "ja": "スピリトゥスを使う工程まで整えれば、鉱石1個から、普通に精錬した場合の8倍を超える量の金属を取り出せます。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "These upgrades can go into either tools or armor.",
+     "ja": "これらのアップグレードは道具にも防具にも付けられます。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "The Elite Exporter has 18 filter slots and works 2x faster.",
+     "ja": "エリートエクスポーターは、フィルター用のスロットを18個備え、2倍の速さで動作します。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Turbo Upgrades add 64EU/t of capacity per upgrade.",
+     "ja": "ターボアップグレード1個につき、受け入れ可能な電力が64 EU/t増えます。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Place it on an addon slot and you will get more space to place your addons.",
+     "ja": "アドオンの接続口に取り付けると、さらに多くのアドオンを接続できます。"
+    }
+   ]
+  },
+  "pixelmon": {
+   "counts": [
+    [
+     "画面・メニュー",
+     7
+    ]
+   ],
+   "total": 7,
+   "samples": [
+    {
+     "kind": "画面・メニュー",
+     "en": "Host worlds, manage friends, and more!",
+     "ja": "ワールドの共有やフレンドの管理ができます！"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Click me to check out Keystone Builds!",
+     "ja": "Keystone Buildsを見る！"
+    }
+   ]
+  },
+  "allofcreate": {
+   "counts": [
+    [
+     "クエスト",
+     1244
+    ],
+    [
+     "画面・メニュー",
+     6
+    ]
+   ],
+   "total": 1250,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "Press M to open the World Map",
+     "ja": "Mキーでワールドマップを開きます"
+    },
+    {
+     "kind": "クエスト",
+     "en": "This tutorial will guide you through some basic features. Don't worry, it won't take too long.",
+     "ja": "このチュートリアルでは基本機能を紹介します。それほど時間はかかりません。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Press B to open your Backpack",
+     "ja": "Bキーでバックパックを開きます"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Five times over",
+     "ja": "この工程を五回繰り返す"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Press U to Create a New Waypoint",
+     "ja": "Uキーでウェイポイントを新規作成できます"
+    }
+   ]
+  },
+  "skyfactory5": {
+   "counts": [
+    [
+     "画面・メニュー",
+     316
+    ]
+   ],
+   "total": 316,
+   "samples": [
+    {
+     "kind": "画面・メニュー",
+     "en": "Red Titan Gateways!",
+     "ja": "赤色のタイタンゲートウェイ！"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Green Normal Gateways!",
+     "ja": "緑色の通常ゲートウェイ！"
+    }
+   ]
+  },
+  "enigmatica10": {
+   "counts": [
+    [
+     "クエスト",
+     2525
+    ]
+   ],
+   "total": 2525,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "With a Potion of Mutation set to the proper mob type, you’re ready for the next step.",
+     "ja": "対象のMobが設定された変異のポーションができたら、次へ進めます。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Teleporter is always accessible!",
+     "ja": "アンカーアップグレードで常時利用できます！"
+    },
+    {
+     "kind": "クエスト",
+     "en": "In this case, Right-Click the top-right block on any side of the structure.",
+     "ja": "今回は、どれか一面の右上のブロックを右クリックしてください。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "This machine may optionally work with fluids. To do this, you'll need to attach a Machine Fluid Addon.",
+     "ja": "流体も扱えます。使うには流体アドオンを接続してください。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Getting started with EvilCraft means going mining; quite possibly the evilest activity known.",
+     "ja": "EvilCraftの第一歩は採掘です。もしかすると、これこそがいちばん邪悪な作業かもしれません。"
+    }
+   ]
+  },
+  "dragonfyre": {
+   "counts": [
+    [
+     "クエスト",
+     193
+    ],
+    [
+     "画面・メニュー",
+     3
+    ]
+   ],
+   "total": 196,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "The Hand that Shatters Miracles",
+     "ja": "奇跡を砕く手"
+    },
+    {
+     "kind": "クエスト",
+     "en": "You possess the same dark power as i which will one day allow you to wear my equipment.",
+     "ja": "お前には私と同じ闇の力が宿っている。いつか私の装備も身につけられるだろう。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "The Blessing Eternal",
+     "ja": "永遠の祝福"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Guaranteed trait symbol drops at the cost of enemies gaining all the traits for their level .",
+     "ja": "特性のシンボルが必ず落ちる代わりに、敵がそのレベルで得られる特性をすべて持つようになります。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "The Triad Mantle",
+     "ja": "三重の外套"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Server Hosting with Bisect",
+     "ja": "Bisectのサーバーレンタル"
+    }
+   ]
+  },
+  "cabin": {
+   "counts": [
+    [
+     "画面・メニュー",
+     4
+    ]
+   ],
+   "total": 4,
+   "samples": [
+    {
+     "kind": "画面・メニュー",
+     "en": "It will be loaded in due time",
+     "ja": "読み込みが終わるまでお待ちください"
+    }
+   ]
+  },
+  "limitless8": {
+   "counts": [
+    [
+     "クエスト",
+     239
+    ],
+    [
+     "画面・メニュー",
+     13
+    ]
+   ],
+   "total": 252,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "A collection of Gadgets to make your life a little bit easier!",
+     "ja": "作業を少し楽にしてくれる、便利なガジェットを紹介します！"
+    },
+    {
+     "kind": "クエスト",
+     "en": "You can sort any container by pressing the middle mouse button inside of it.",
+     "ja": "コンテナ内でマウスの中ボタンを押すと、中身を整理できます。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "These buttons can be handy for either rotating around a recipe, or clearing the crafting grid fast.",
+     "ja": "レシピの向きを回転させたり、クラフト欄のアイテムをまとめて取り除いたりできます。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "There's also a button to evenly split a stack into every slot.",
+     "ja": "スタックを各スロットに均等に分けるボタンもあります。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "This is to prevent annoying cases where some mods uses the same button.",
+     "ja": "これは、複数のMODが同じキーを使って操作が重複するのを防ぐためです。"
+    }
+   ]
+  },
+  "dawncraft": {
+   "counts": [
+    [
+     "クエスト",
+     86
+    ],
+    [
+     "画面・メニュー",
+     3
+    ]
+   ],
+   "total": 89,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "Librarian Trading Contract",
+     "ja": "司書の取引契約書"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Florist Trading Contract",
+     "ja": "花屋の取引契約書"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Engineer Trading Contract",
+     "ja": "技師の取引契約書"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Beekeeper Trading Contract",
+     "ja": "養蜂家の取引契約書"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Getting Started",
+     "ja": "冒険のはじめ方"
+    }
+   ]
+  },
+  "stoneblock4": {
+   "counts": [
+    [
+     "クエスト",
+     811
+    ],
+    [
+     "画面・メニュー",
+     418
+    ]
+   ],
+   "total": 1229,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "This machine requires heat to simulate the power of the sun that is obviously missing in this stone world.",
+     "ja": "この石の世界には太陽がないので、熱を供給して太陽の力を再現する必要があります。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "The basics of infusing magic into your items starts with an Enchanting Table.",
+     "ja": "アイテムに魔力を宿す第一歩は、エンチャントテーブルを用意することです。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Stoneblock 4 is a story-driven modpack with plenty of options to play and progress based on your playstyle.",
+     "ja": "StoneBlock 4 は、物語を軸にしながらも、自分のプレイスタイルに合わせて進め方を選べるMODパックです。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "If you're playing with friends and want to be in the same starting base, FTB Teams makes that very easy.",
+     "ja": "フレンドと同じ拠点から始めたいときは、FTB Teamsで同じチームに参加しましょう。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "This tormented soul holds the secret to another World Engine upgrade.",
+     "ja": "苦しみ続けるこの魂が、ワールドエンジンの新たな強化の鍵を握っています。"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Clean Platinum Slurry",
+     "ja": "洗浄済みの白金スラリー"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Molten Shibuichi Bucket",
+     "ja": "溶融四分一入りバケツ"
+    }
+   ]
+  },
+  "pokeverie": {
+   "counts": [
+    [
+     "画面・メニュー",
+     365
+    ]
+   ],
+   "total": 365,
+   "samples": [
+    {
+     "kind": "画面・メニュー",
+     "en": "Pokémon that spawn around you are more likely to have their Tera type be Normal.",
+     "ja": "周囲にテラスタイプがノーマルのポケモンが出現しやすくなります。"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Pokémon that spawn around you are more likely to be Fire type.",
+     "ja": "周囲にほのおタイプのポケモンが出現しやすくなります。"
+    }
+   ]
+  },
+  "ftb_evolution2": {
+   "counts": [
+    [
+     "クエスト",
+     7869
+    ]
+   ],
+   "total": 7869,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "Fifty hours. Good time to check what the FTB Skyline wants from you.",
+     "ja": "50時間。そろそろFTB Skylineの必要素材を確かめてみましょう。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Get a decent stack. Petals feed the basin, the brewing stand and the seeds.",
+     "ja": "氷河の鉢、醸造台、種に使うので、まとまった数を集めておきましょう。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Defeat a Giant Miner. It drops its Giant's Pickaxe.",
+     "ja": "巨人（ツルハシ）を倒して、巨人のツルハシを手に入れましょう。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Make a few Petri Dishes. Each holds one colony, and a colony in a dish neither grows nor ages while it waits.",
+     "ja": "培養皿をいくつか作りましょう。皿1枚に入るコロニーは1つで、皿に入れて保管している間は成長も老化もしません。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Note: Fragments for mobs without a part recipe drop directly, at roughly 1 in 60 kills.",
+     "ja": "補足：素材からチャームの破片を作れないMobは、倒すとおよそ60体に1体の割合で破片を直接落とします。"
+    }
+   ]
+  },
+  "mon_swat": {
+   "counts": [
+    [
+     "画面・メニュー",
+     571
+    ]
+   ],
+   "total": 571,
+   "samples": [
+    {
+     "kind": "画面・メニュー",
+     "en": "Player model preview failed",
+     "ja": "プレイヤーモデルのプレビューに失敗しました"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Drop the weapon and kneel down!",
+     "ja": "武器を捨てて膝をつけ！"
+    }
+   ]
+  },
+  "steampunk": {
+   "counts": [
+    [
+     "クエスト",
+     1223
+    ],
+    [
+     "画面・メニュー",
+     9
+    ]
+   ],
+   "total": 1232,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "Obtained by Defeating Twilight Lich",
+     "ja": "黄昏のリッチを倒すと手に入ります"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Obtain Valkyrie Tools",
+     "ja": "ヴァルキリーの道具を手に入れる"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Found in Jungle Temples",
+     "ja": "ジャングルの寺院で見つかります"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Located in the Yeti Cave",
+     "ja": "イエティの洞窟にいます"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Found at the bottom of Ruined Citadels.",
+     "ja": "廃墟の城塞の最下層にいます。"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Bisect Public Servers",
+     "ja": "Bisectの公開サーバー"
+    },
+    {
+     "kind": "画面・メニュー",
+     "en": "Discord Community",
+     "ja": "Discordコミュニティ"
+    }
+   ]
+  },
+  "ftb_skies2": {
+   "counts": [
+    [
+     "クエスト",
+     7620
+    ]
+   ],
+   "total": 7620,
+   "samples": [
+    {
+     "kind": "クエスト",
+     "en": "These ingots are used to make more advanced crafted items, like the HV Accumulator.",
+     "ja": "これらのインゴットは、HVアキュムレーターのようなより高度な製造アイテムを製造するために使用されます。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "You can also stack multiple genes on the same Syringe.",
+     "ja": "同じシリンジ上に複数の遺伝子を積み重ねることもできます。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "While Reed Nests can be placed in any biome, they can only be found where sugarcane grows!",
+     "ja": "アシの巣はどのバイオームにも設置できます。自然に見つかるのはサトウキビが生える場所だけです！"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Item Vaults are an interfaceless storage that can be expanded by adding more Item Vaults together.",
+     "ja": "Item Vaultsは、Item Vaultを追加することで拡張できるインターフェースレスストレージです。"
+    },
+    {
+     "kind": "クエスト",
+     "en": "Thankfully Grandma sent you a treat to help you survive!",
+     "ja": "おばあちゃんがおやつを送ってくれました!"
+    }
+   ]
+  }
+ }
+}

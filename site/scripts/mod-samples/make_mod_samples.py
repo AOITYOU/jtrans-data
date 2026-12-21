@@ -20,6 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(os.path.dirname(HERE))
 RELEASE = os.path.join(os.path.dirname(SITE), "jtrans-release-data.json")
 OUT = os.path.join(SITE, "src", "mod-samples.json")
+PACK_OUT = os.path.join(SITE, "src", "modpack-samples.json")
+COLOR = re.compile(r"[&§][0-9a-z]", re.I)
 
 # 同じ namespace が複数の版にあるときの優先順（翻訳が一番そろっている 1.20.1 から）
 PROFILE_ORDER = ["jtrans_1201", "jtrans_1211", "root", "jtrans_1192_fabric", "jtrans_1182_fabric",
@@ -135,6 +137,62 @@ def pick(mod_id, entries):
     return picked
 
 
+def clean(text):
+    text = re.sub(r"&#[0-9a-fA-F]{6}", "", text.replace("\\u0020", " "))
+    return re.sub(r"\s+", " ", COLOR.sub("", text)).strip()
+
+
+def modpack_samples(jar, release):
+    """modpack のクエスト文・独自画面の英日対訳から、件数と例を作る。"""
+    z = zipfile.ZipFile(jar)
+    rows = collections.defaultdict(list)
+    text = z.read("META-INF/jtrans/data/control/modpack-text-v2.tsv").decode("utf-8")
+    for line in text.splitlines():
+        if not line or line.startswith("#"):
+            continue
+        cols = line.split("\t")
+        if len(cols) < 5:
+            continue
+        pack, kind, en, ja = cols[0], cols[1], cols[3], cols[4]
+        # QL（言語キー単位の訳）は1項目が丸ごと対応するので優先する。QS/QI は行単位で、改行位置がずれることがある
+        rows[pack].append(("画面・メニュー" if kind == "UI" else "クエスト", en, ja, 0 if kind in ("QL", "UI") else 1))
+    # MON SWAT は専用の表（L=完全一致の英日対訳）を使う
+    try:
+        for line in z.read("jtrans/monswat/data/hardcoded_ja_jp.tsv").decode("utf-8").splitlines():
+            cols = line.split("\t")
+            if len(cols) == 3 and cols[0] == "L":
+                rows["jtrans_pack_mon_swat"].append(("画面・メニュー", cols[1], cols[2], 0))
+    except KeyError:
+        pass
+    packs = {}
+    for pack in release.get("modpacks", []):
+        items = rows.get(f"jtrans_pack_{pack['id']}", [])
+        if not items:
+            continue
+        uniq = {}
+        for kind, en, ja, rank in sorted(items, key=lambda r: r[3]):
+            uniq.setdefault(clean(en), (kind, clean(ja), rank))
+        counts = collections.Counter(v[0] for v in uniq.values())
+        cands = collections.defaultdict(list)
+        for en, (kind, ja, rank) in uniq.items():
+            if not (14 <= len(en) <= 110 and len(ja) <= 90 and JA.search(ja)):
+                continue
+            if re.search(r"[{}%\\<>]|\\n|http|^[-+•*🛈ⓘ]", en + " " + ja) or en.startswith(("-", "+", "•")):
+                continue
+            # 行の途中で切れた断片を避ける：文なら両方が句点で終わる、見出しなら両方とも句点なし
+            sentence = en[-1] in ".!?" and ja[-1] in "。！？!?」）)"
+            title = en[-1] not in ".!?:,;" and ja[-1] not in "。、：" and len(en) <= 50 and en[0].isupper()
+            if sentence or title:
+                cands[kind].append((rank, h(pack["id"], en), en, ja))
+        picked = []
+        for kind, limit in (("クエスト", 5), ("画面・メニュー", 2)):
+            for _, _, en, ja in sorted(cands[kind])[:limit]:
+                picked.append({"kind": kind, "en": en, "ja": ja})
+        packs[pack["id"]] = {"counts": [[k, counts[k]] for k in ("クエスト", "画面・メニュー") if counts[k]],
+                             "total": len(uniq), "samples": picked}
+    return packs
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -178,6 +236,12 @@ def main():
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
+    packs = modpack_samples(jar, release)
+    with open(PACK_OUT, "w", encoding="utf-8") as f:
+        json.dump({"_note": payload["_note"].replace("MODページ", "modpackページ"), "source": payload["source"],
+                   "release": payload["release"], "modpacks": packs}, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print(f"{PACK_OUT}: {len(packs)} modpack")
     with_samples = sum(1 for v in mods.values() if len(v["samples"]) >= 5)
     print(f"{OUT}: {len(mods)} MOD（翻訳例5件以上: {with_samples}）, {os.path.getsize(OUT)/1024/1024:.1f}MB")
 

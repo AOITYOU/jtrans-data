@@ -63,6 +63,9 @@ python3 scripts/mod-samples/make_mod_samples.py path/to/jtrans-X.Y.Z.jar
 - 名前（アイテム・ブロック・エンティティ・効果など）を最大6件、説明文を最大2件、
   MOD ID と翻訳キーのハッシュで選ぶ。同じ jar からは毎回同じ結果になる。
 - 英語の原文は jar に入っていないので、原文側には翻訳キーのIDを載せている。
+- 同じスクリプトが `src/modpack-samples.json` も作る。MODパックのページ（`/modpacks/` と `/modpacks/<id>/`）は
+  これと release-data の `modpacks` から生成する。英日対訳は jar の `modpack-text-v2.tsv`（MON SWAT は専用の表）から取る。
+- 訳が50件未満のMODパックのページは `noindex`・サイトマップ対象外（`isIndexableModpack`）。
 - ローダー別ページ（`/minecraft/<版>/<ローダー>/`）はバージョン別ページとほぼ同じ一覧なので `noindex,follow`・サイトマップ対象外。
 - サイトマップの `lastmod` はトップ・ガイド・バージョン別ページだけに付ける（MODページ全件に同じ日付を付けない）。
 

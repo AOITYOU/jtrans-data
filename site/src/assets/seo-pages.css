@@ -1041,3 +1041,9 @@ body > footer a:hover {
     margin-top: 4px;
   }
 }
+.pair-table td[lang="en"] {
+  color: var(--text-2);
+}
+.pair-table tbody th {
+  width: 7em;
+}
