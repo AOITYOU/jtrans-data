@@ -46,6 +46,23 @@ MODページは全件生成するが、Google検索に出す（index・サイト
   中身の薄いページを大量に索引させないため、検索の実績があるページだけに絞った。
 - 作り方：Search Consoleの検索パフォーマンス（ページ別）で、クリック1回以上または表示5回以上のMODページ。
 - 追加するとき：そのMODページに固有の中身（翻訳例など）があるものだけを足す。数を一気に増やさない。
+- 2026-12-22 から、上の一覧にあっても「翻訳例」が5件未満のMODページは `noindex`（`render.mjs` の `MIN_INDEX_SAMPLES`）。
+
+## 翻訳例（MODページ）
+
+MODページの「翻訳例」と「翻訳の内訳」は `src/mod-samples.json` から作る。
+このファイルは jtrans 本体 jar から生成する（要 Python 3 と JDK）。リリースのたびに作り直す。
+
+```
+cd site
+python3 scripts/mod-samples/make_mod_samples.py path/to/jtrans-X.Y.Z.jar
+```
+
+- jar の `ja_jp.json` の多くは `__jtrans_db_v1__` の参照だけなので、jar 自身の
+  `com.jtransdb.LanguageDatabase` で展開してから読む（`scripts/mod-samples/Expand.java`）。
+- 名前（アイテム・ブロック・エンティティ・効果など）を最大6件、説明文を最大2件、
+  MOD ID と翻訳キーのハッシュで選ぶ。同じ jar からは毎回同じ結果になる。
+- 英語の原文は jar に入っていないので、原文側には翻訳キーのIDを載せている。
 - ローダー別ページ（`/minecraft/<版>/<ローダー>/`）はバージョン別ページとほぼ同じ一覧なので `noindex,follow`・サイトマップ対象外。
 - サイトマップの `lastmod` はトップ・ガイド・バージョン別ページだけに付ける（MODページ全件に同じ日付を付けない）。
 

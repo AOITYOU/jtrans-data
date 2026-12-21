@@ -123,7 +123,7 @@ await writeFile("dist/index.html", html);
 console.log(`  src/index.html             -> dist/index.html (${kb(Buffer.byteLength(html))})`);
 
 // ---- v7: release-data からの静的生成 ----
-const { DATA_URL, prerenderSite, setAssetManifest, setIndexAllowlist } = await import("../src/render.mjs");
+const { DATA_URL, prerenderSite, setAssetManifest, setIndexAllowlist, setModSamples } = await import("../src/render.mjs");
 setAssetManifest(manifest);
 // 検索に出すMODページの一覧（src/seo-index-mods.json）。無ければ全MODを従来どおり判定する。
 try {
@@ -131,6 +131,15 @@ try {
   setIndexAllowlist(allow.ids);
 } catch {
   setIndexAllowlist(null);
+}
+// MODページの翻訳例（src/mod-samples.json。scripts/mod-samples/make_mod_samples.py が jar から生成）。
+// 無ければ翻訳例なしで従来どおり生成する。
+try {
+  const samples = JSON.parse(await readFile("src/mod-samples.json", "utf8"));
+  setModSamples(samples.mods);
+  console.log(`\n翻訳例: ${Object.keys(samples.mods || {}).length} MOD（${samples.source || "?"}）`);
+} catch {
+  setModSamples(null);
 }
 
 async function loadReleaseDataText() {

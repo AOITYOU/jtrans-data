@@ -754,9 +754,21 @@ export function setIndexAllowlist(ids) {
   INDEX_ALLOWLIST = Array.isArray(ids) ? new Set(ids) : null;
 }
 
+// MODごとの翻訳例と翻訳の内訳（src/mod-samples.json。scripts/mod-samples/ で jar から生成）。
+// このMODにしかない中身なので、検索に出すMODページはこれがあるものに限る。
+let MOD_SAMPLES = null;
+const MIN_INDEX_SAMPLES = 5;
+export function setModSamples(map) {
+  MOD_SAMPLES = map && typeof map === "object" ? map : null;
+}
+function modSamples(mod) {
+  return MOD_SAMPLES?.[mod?.id] || null;
+}
+
 function isIndexableMod(mod) {
   if (!mod || !mod.id || !mod.name) return false;
   if (INDEX_ALLOWLIST && !INDEX_ALLOWLIST.has(mod.id)) return false;
+  if (MOD_SAMPLES && (modSamples(mod)?.samples?.length || 0) < MIN_INDEX_SAMPLES) return false;
   let signals = 0;
   if (Number.isFinite(mod.translationKeys) || (mod.translationKeysByVersion && Object.values(mod.translationKeysByVersion).some(Number.isFinite))) signals++;
   if ((Array.isArray(mod.namespaces) && mod.namespaces.length) || (mod.namespacesByVersion && Object.values(mod.namespacesByVersion).some((v) => Array.isArray(v) && v.length))) signals++;
@@ -990,7 +1002,16 @@ function renderModPage(payload, mod, derived) {
   const loaderNames = Array.from(new Set(supportedVersions.flatMap((version) => mod[version.key].map((code) => loaders?.[code]?.label || code))));
   const modName = normalizeJtransBrand(mod.name);
   // 検索結果に出る説明文：何をすれば日本語になるか → 対応環境 → このページで分かること
-  const description = `${modName}を日本語化するには、翻訳MOD「jtrans」を一緒に入れるだけ。Minecraft ${versionText}${loaderNames.length ? `（${loaderNames.join(" / ")}）` : ""}に対応。バージョンごとの翻訳方式と翻訳項目数も確認できます。`;
+  const sampleData = modSamples(mod);
+  const samples = Array.isArray(sampleData?.samples) ? sampleData.samples : [];
+  const exampleNames = samples.filter((entry) => entry.kind !== "説明文").slice(0, 2).map((entry) => `「${entry.ja}」`).join("");
+  // 検索結果に出る説明文。翻訳例があるときは実際の訳を入れて、ページごとに中身が違うようにする。
+  const description = exampleNames
+    ? `${modName}を日本語化するには、翻訳MOD「jtrans」を一緒に入れるだけ。${exampleNames}など${formatInteger(sampleData.keys)}件の訳を収録。Minecraft ${versionText}${loaderNames.length ? `（${loaderNames.join(" / ")}）` : ""}に対応。`
+    : `${modName}を日本語化するには、翻訳MOD「jtrans」を一緒に入れるだけ。Minecraft ${versionText}${loaderNames.length ? `（${loaderNames.join(" / ")}）` : ""}に対応。バージョンごとの翻訳方式と翻訳項目数も確認できます。`;
+  const samplesHTML = samples.length
+    ? `<section class="panel samples"><div class="section-head"><h2>翻訳例</h2><p>${formatInteger(sampleData.keys)}件の訳から抜粋</p></div><div class="table-wrap"><table class="sample-table"><thead><tr><th>種類</th><th>ID（翻訳キー）</th><th>日本語</th></tr></thead><tbody>${samples.map((entry) => `<tr><th>${escapeHTML(entry.kind)}</th><td data-label="ID"><code>${escapeHTML(entry.id)}</code></td><td data-label="日本語" lang="ja">${escapeHTML(entry.ja)}</td></tr>`).join("")}</tbody></table></div>${Array.isArray(sampleData.breakdown) && sampleData.breakdown.length ? `<dl class="breakdown">${sampleData.breakdown.map(([label, count]) => `<div><dt>${escapeHTML(label)}</dt><dd>${formatInteger(count)}</dd></div>`).join("")}</dl>` : ""}<p class="muted samples-note">jtrans ${escapeHTML(releaseVersion)} の翻訳データから自動で選んだ例です。英語の原文はMOD側にあるため、ここでは翻訳キーのIDを載せています。</p></section>`
+    : "";
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -1018,6 +1039,7 @@ function renderModPage(payload, mod, derived) {
   const body = `<main class="page">
     <nav class="breadcrumbs" aria-label="パンくず"><a href="/">jtrans</a><span>/</span><a href="/#supportedMods">対応MOD</a><span>/</span><span>${escapeHTML(mod.name)}</span></nav>
     <section class="hero compact"><h1>${escapeHTML(mod.name)} <span>日本語化</span></h1><p class="page-meta">${added === "既存対応" ? "" : `<span class="page-meta-new">jtrans ${escapeHTML(added)} で追加</span> · `}${escapeHTML(modeText)}</p><p class="page-lede">jtransを一緒に入れると、${escapeHTML(mod.name)}の表示が日本語になります。${labels.length ? `Minecraft ${escapeHTML(versionRange || labels.join(" / "))}に対応。` : ""}<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></section>
+    ${samplesHTML}
     <section class="panel"><div class="section-head"><h2>対応環境</h2></div><div class="table-wrap"><table class="support-table"><thead><tr><th>バージョン</th><th>MODローダー</th><th>翻訳方式</th><th>翻訳項目</th><th>namespace</th></tr></thead><tbody>${supportRows}</tbody></table></div></section>
     ${Array.isArray(mod.notes) && mod.notes.length ? `<section class="two-col"><article class="panel"><div class="section-head"><h2>配布元</h2></div><div class="source-list">${sourceHTML}</div></article><article class="panel"><div class="section-head"><h2>監査・対応メモ</h2></div>${notes}</article></section>` : `<section class="panel"><div class="section-head"><h2>配布元</h2></div><div class="source-list source-list-row">${sourceHTML}</div></section>`}
     <section class="panel"><div class="section-head"><h2>関連する対応MOD</h2></div>${relatedHTML}</section>
