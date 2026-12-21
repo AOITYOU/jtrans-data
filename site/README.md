@@ -69,6 +69,13 @@ python3 scripts/mod-samples/make_mod_samples.py path/to/jtrans-X.Y.Z.jar
 - ローダー別ページ（`/minecraft/<版>/<ローダー>/`）はバージョン別ページとほぼ同じ一覧なので `noindex,follow`・サイトマップ対象外。
 - サイトマップの `lastmod` はトップ・ガイド・バージョン別ページだけに付ける（MODページ全件に同じ日付を付けない）。
 
+## ガイド
+
+- `/guide/minecraft-mod-japanese/`：入れ方・前後比較・報告窓口・FAQ（`renderGuidePage`）
+- `/guide/troubleshooting/`：日本語にならないときの確認ポイント（`renderTroubleshootPage`）。
+  翻訳を止める設定（`config/jtrans/translation-control.properties` の `disabledMods=`）は jar が起動時に作る既定ファイルの内容に合わせている。
+  MODページの「対応環境」の下にも、そのMODの namespace を入れた `disabledMods=` の例を出している。
+
 ## 手元で試す
 
 ```

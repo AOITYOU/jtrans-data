@@ -831,6 +831,7 @@ function buildSitemapData(payload, derived) {
   const urls = new Set([
     "https://jtrans.aoiserver.com/",
     "https://jtrans.aoiserver.com/guide/minecraft-mod-japanese/",
+    "https://jtrans.aoiserver.com/guide/troubleshooting/",
   ]);
   for (const version of Array.isArray(payload.versions) ? payload.versions : []) {
     if (!version?.label || !version?.key) continue;
@@ -1029,6 +1030,7 @@ function renderModPage(payload, mod, derived) {
   const loaderNames = Array.from(new Set(supportedVersions.flatMap((version) => mod[version.key].map((code) => loaders?.[code]?.label || code))));
   const modName = normalizeJtransBrand(mod.name);
   // 検索結果に出る説明文：何をすれば日本語になるか → 対応環境 → このページで分かること
+  const disableNs = Array.from(new Set(versions.flatMap((version) => modNamespacesForVersion(mod, version.key)))).filter((ns) => ns && ns !== "minecraft").join(",");
   const sampleData = modSamples(mod);
   const samples = Array.isArray(sampleData?.samples) ? sampleData.samples : [];
   const exampleNames = samples.filter((entry) => entry.kind !== "説明文").slice(0, 2).map((entry) => `「${entry.ja}」`).join("");
@@ -1067,7 +1069,7 @@ function renderModPage(payload, mod, derived) {
     <nav class="breadcrumbs" aria-label="パンくず"><a href="/">jtrans</a><span>/</span><a href="/#supportedMods">対応MOD</a><span>/</span><span>${escapeHTML(mod.name)}</span></nav>
     <section class="hero compact"><h1>${escapeHTML(mod.name)} <span>日本語化</span></h1><p class="page-meta">${added === "既存対応" ? "" : `<span class="page-meta-new">jtrans ${escapeHTML(added)} で追加</span> · `}${escapeHTML(modeText)}</p><p class="page-lede">jtransを一緒に入れると、${escapeHTML(mod.name)}の表示が日本語になります。${labels.length ? `Minecraft ${escapeHTML(versionRange || labels.join(" / "))}に対応。` : ""}<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></section>
     ${samplesHTML}
-    <section class="panel"><div class="section-head"><h2>対応環境</h2></div><div class="table-wrap"><table class="support-table"><thead><tr><th>バージョン</th><th>MODローダー</th><th>翻訳方式</th><th>翻訳項目</th><th>namespace</th></tr></thead><tbody>${supportRows}</tbody></table></div></section>
+    <section class="panel"><div class="section-head"><h2>対応環境</h2></div><div class="table-wrap"><table class="support-table"><thead><tr><th>バージョン</th><th>MODローダー</th><th>翻訳方式</th><th>翻訳項目</th><th>namespace</th></tr></thead><tbody>${supportRows}</tbody></table></div>${disableNs ? `<p class="muted samples-note">このMODだけjtransの翻訳を止めたいときは、<code>config/jtrans/translation-control.properties</code> に <code>disabledMods=${escapeHTML(disableNs)}</code> と書いて再起動します。英語が残るときは<a href="/guide/troubleshooting/">確認ポイント</a>へ。</p>` : ""}</section>
     ${Array.isArray(mod.notes) && mod.notes.length ? `<section class="two-col"><article class="panel"><div class="section-head"><h2>配布元</h2></div><div class="source-list">${sourceHTML}</div></article><article class="panel"><div class="section-head"><h2>監査・対応メモ</h2></div>${notes}</article></section>` : `<section class="panel"><div class="section-head"><h2>配布元</h2></div><div class="source-list source-list-row">${sourceHTML}</div></section>`}
     <section class="panel"><div class="section-head"><h2>関連する対応MOD</h2></div>${relatedHTML}</section>
   </main>`;
@@ -1210,6 +1212,41 @@ function renderModpackIndex(payload) {
   });
 }
 
+function renderTroubleshootPage(payload) {
+  const canonical = "https://jtrans.aoiserver.com/guide/troubleshooting/";
+  const versions = (payload.versions || []).map((v) => v.label).filter(Boolean);
+  const loaders = Object.values(payload.loaders || {}).map((l) => l?.label).filter(Boolean);
+  const untranslated = (Array.isArray(payload.intentionallyUntranslated) ? payload.intentionallyUntranslated : []).filter((n) => typeof n === "string" && n.trim());
+  const comments = "https://www.curseforge.com/minecraft/mc-mods/jtrans/comments";
+  const description = "jtransを入れてもMinecraftのMODが日本語にならないときの確認ポイント。ゲームの言語設定、対応バージョン、英語が残る表示、特定のMODだけ翻訳を止める方法、誤訳の報告先をまとめています。";
+  const body = `<main class="page">
+    <nav class="breadcrumbs" aria-label="パンくず"><a href="/">jtrans</a><span>/</span><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><span>/</span><span>日本語にならないとき</span></nav>
+    <section class="hero compact"><h1>MODが日本語にならないとき</h1><p class="page-lede">jtransを入れても英語のままの表示があるときに、上から順に確かめてください。</p></section>
+    <section class="panel"><div class="section-head"><h2>1. ゲームの言語を日本語にする</h2></div><p class="lead-sm">jtransの翻訳は、Minecraftの言語が「日本語」のときに使われます。タイトル画面の「設定」→「言語」で日本語を選んでください。</p></section>
+    <section class="panel"><div class="section-head"><h2>2. 遊んでいる環境に対応しているか</h2></div><p class="lead-sm">jtransは1つのjarで、Minecraft ${escapeHTML(versions.join(" / "))}、${escapeHTML(loaders.join(" / "))}に対応しています（使えるMODローダーはバージョンによって違います）。また、どのMODをどこまで訳しているかはバージョンごとに違います。<a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）で、遊んでいるMODとバージョンの組み合わせを確かめてください。</p></section>
+    <section class="panel"><div class="section-head"><h2>3. 一部だけ英語が残る</h2></div><p class="lead-sm">MODの作りによっては、言語ファイルを使わずにプログラムへ直接書かれた文章（ハードコード）や、その場で組み立てられる表示があります。ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。MODが更新されて文章が変わった場合も、次のjtransの更新までは英語に戻ることがあります。</p>${untranslated.length ? `<p class="lead-sm">次のものは、意図して英語のままにしています。</p><ul class="notes">${untranslated.map((n) => `<li>${escapeHTML(normalizeJtransBrand(n))}</li>`).join("")}</ul>` : ""}</section>
+    <section class="panel"><div class="section-head"><h2>4. 特定のMODだけ翻訳を止めたい</h2></div><p class="lead-sm">一度Minecraftを起動すると、<code>config/jtrans/translation-control.properties</code> が作られます。<code>disabledMods=</code> の後ろに、止めたいMODのIDかnamespaceをカンマ区切りで書き、Minecraftを再起動してください。jtransの翻訳だけが止まり、MOD本来の表示に戻ります。</p><pre class="code-block"><code>disabledMods=cataclysm,obscure_api</code></pre><p class="lead-sm">各MODのnamespaceは、MODページの「対応環境」の表に載っています。</p></section>
+    <section class="panel"><div class="section-head"><h2>5. MODパックのクエストが英語のまま</h2></div><p class="lead-sm">クエスト文や独自の画面の翻訳は、jtransが対応しているMODパックだけです。<a href="/modpacks/">対応MODパックの一覧</a>で、パックの名前と版を確かめてください。一覧にないパックでも、同梱されたMODの表示はjtransの対応範囲で日本語になります。</p></section>
+    <section class="panel"><div class="section-head"><h2>6. 誤訳・未翻訳を報告する</h2></div><p class="lead-sm">直してほしい訳や、対応してほしいMODは、CurseForgeのコメント欄へお願いします。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。</p><p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く ↗</a></p></section>
+  </main>`;
+  return renderShell({
+    title: "Minecraft MODが日本語にならないときの確認ポイント - jtrans",
+    description,
+    canonical,
+    body,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "MODが日本語にならないとき",
+      "description": description,
+      "mainEntityOfPage": canonical,
+      "inLanguage": "ja",
+      "dateModified": payload.release?.date || undefined,
+      "author": { "@type": "Person", "name": "aoityou" },
+    },
+  });
+}
+
 function renderGuidePage(payload) {
   const modCount = Number.isFinite(payload.stats?.modCount) ? payload.stats.modCount : (payload.mods || []).length;
   const versions = (payload.versions || []).map((v) => v.label).filter(Boolean);
@@ -1228,7 +1265,7 @@ function renderGuidePage(payload) {
   const body = `<main class="page">
     <nav class="breadcrumbs"><a href="/">jtrans</a><span>/</span><span>導入ガイド</span></nav>
     <section class="hero compact"><h1>Minecraft MODを日本語化する方法</h1><p class="page-meta">jtrans（All Japanese Translate）の入れ方と、報告の窓口</p></section>
-    <section class="panel"><div class="section-head"><h2>入れ方</h2></div><ol class="steps"><li><span><a href="${download}" target="_blank" rel="noopener noreferrer">CurseForge ↗</a>から、遊ぶ環境に合うjtransをダウンロード</span></li><li><span><code>.jar</code> ファイルを <code>mods</code> フォルダに入れる</span></li><li><span>Minecraftを起動する（jtrans側の設定は不要）</span></li></ol><p class="note">jtransは翻訳だけを入れるMODです。遊びたいMOD本体と、その前提MODは別に入れてください。</p></section>
+    <section class="panel"><div class="section-head"><h2>入れ方</h2></div><ol class="steps"><li><span><a href="${download}" target="_blank" rel="noopener noreferrer">CurseForge ↗</a>から、遊ぶ環境に合うjtransをダウンロード</span></li><li><span><code>.jar</code> ファイルを <code>mods</code> フォルダに入れる</span></li><li><span>Minecraftを起動する（jtrans側の設定は不要）</span></li></ol><p class="note">jtransは翻訳だけを入れるMODです。遊びたいMOD本体と、その前提MODは別に入れてください。</p><p class="note">日本語にならないときは<a href="/guide/troubleshooting/">確認ポイント</a>を見てください。</p></section>
     ${compare ? `<section class="panel"><div class="section-head"><h2>翻訳の前後比較</h2></div><div class="compare-list">${compare}</div></section>` : ""}
     <section class="panel"><div class="section-head"><h2>報告・要望</h2></div><p class="lead-sm">誤訳・未翻訳の報告や、対応してほしいMODの要望は、CurseForgeのコメント欄へ。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。元のMOD作者への問い合わせはご遠慮ください。</p><p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く ↗</a></p>${untranslated.length ? `<details class="fold"><summary>意図的に翻訳していないもの</summary><ul>${untranslated.map((note) => `<li>${escapeHTML(normalizeJtransBrand(note))}</li>`).join("")}</ul></details>` : ""}</section>
     <section class="panel"><div class="section-head"><h2>よくある質問</h2></div><dl class="faq"><dt>一覧にない環境でも使えますか？</dt><dd>言語ファイルの翻訳は、一覧にない環境でも反映される場合があります。ただしMOD側の更新で一部が英語に戻ることがあり、ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。</dd><dt>すべての英語が日本語になりますか？</dt><dd>MODの作りによっては、独自の画面や動的な表示に英語が残る場合があります。</dd><dt>MODパックのクエストも日本語になりますか？</dt><dd>対応しているMODパックでは、クエスト文や独自の画面も日本語になります。<a href="/modpacks/">対応MODパックの一覧</a>から確認できます。</dd><dt>対応MODを探すには？</dt><dd><a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）から確認できます。</dd></dl></section>
@@ -1406,6 +1443,7 @@ export function prerenderSite(payload, homeTemplateHTML) {
   put("api/badge-stats.json", JSON.stringify(buildBadgeStats(payload)));
   put("sitemap.xml", buildSitemapData(payload, derived).xml);
   put("guide/minecraft-mod-japanese/index.html", renderGuidePage(payload));
+  put("guide/troubleshooting/index.html", renderTroubleshootPage(payload));
   put("index.html", renderHomeHTML(payload, derived, homeTemplateHTML));
   put("404.html", render404HTML());
   if (modpackList(payload).length) {

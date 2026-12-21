@@ -1047,3 +1047,14 @@ body > footer a:hover {
 .pair-table tbody th {
   width: 7em;
 }
+.code-block {
+  margin: 12px 0;
+  padding: 12px 16px;
+  overflow-x: auto;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.page .panel .lead-sm + .lead-sm {
+  margin-top: 10px;
+}
