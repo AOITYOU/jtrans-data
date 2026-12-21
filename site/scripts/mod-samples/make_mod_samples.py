@@ -111,9 +111,9 @@ def pick(mod_id, entries):
         parts = key.split(".")
         if len(parts) == 3 and parts[0] in NAME_KINDS and parts[1] == ns and re.fullmatch(r"[a-z0-9_/]+", parts[2]):
             if 2 <= len(ja) <= 24 and "_" not in ja and not JUNK.search(parts[2]):
-                names[NAME_KINDS[parts[0]]].append((h(mod_id, key), parts[2], ja))
+                names[NAME_KINDS[parts[0]]].append((h(mod_id, key), parts[2], ja, ns, key))
         elif TEXT_HINT.search(key) and 14 <= len(ja) <= 72 and "_" not in ja:
-            texts.append((h(mod_id, key), key, ja))
+            texts.append((h(mod_id, key), key, ja, ns))
     picked, used = [], set()
     queues = {k: sorted(v) for k, v in names.items()}
     order = [k for k in NAME_KINDS.values() if k in queues]
@@ -121,19 +121,19 @@ def pick(mod_id, entries):
     while len(picked) < 6 and any(queues.values()):
         for kind in order:
             if queues[kind] and len(picked) < 6:
-                _, ident, ja = queues[kind].pop(0)
+                _, ident, ja, ns, key = queues[kind].pop(0)
                 if ja in used:
                     continue
                 used.add(ja)
-                picked.append({"kind": kind, "id": ident, "ja": ja})
+                picked.append({"kind": kind, "id": ident, "ja": ja, "ns": ns, "key": key})
     seen = used
-    for _, key, ja in sorted(texts):
+    for _, key, ja, ns in sorted(texts):
         if len([p for p in picked if p["kind"] == "説明文"]) >= 2:
             break
         if ja in seen:
             continue
         seen.add(ja)
-        picked.append({"kind": "説明文", "id": key, "ja": ja})
+        picked.append({"kind": "説明文", "id": key, "ja": ja, "ns": ns, "key": key})
     return picked
 
 
