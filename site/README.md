@@ -74,10 +74,14 @@ python3 scripts/mod-samples/make_mod_samples.py path/to/jtrans-X.Y.Z.jar
   `com.jtransdb.LanguageDatabase` で展開してから読む（`scripts/mod-samples/Expand.java`）。
 - 名前（アイテム・ブロック・エンティティ・効果など）を最大6件、説明文を最大2件、
   MOD ID と翻訳キーのハッシュで選ぶ。同じ jar からは毎回同じ結果になる。
-- 英語の原文は jtrans の jar に入っていないので、続けて `python3 scripts/mod-samples/fetch_originals.py` を実行し、
-  各MODの配布ファイル（Modrinth）から同じ翻訳キーの原文を集める（`src/mod-originals.json`。初回は15分ほど、2回目からは足りない分だけ）。
-  Modrinth にないMODは、jar を入れたフォルダを指定して `python3 scripts/mod-samples/fetch_originals.py フォルダ` で足せる。
-- MODページには、原文が見つかった例だけを「英語｜日本語」で並べる。例の一部しか見つからず3件に満たないMODは、日本語だけを載せる。
+- 原文と並べる例は、続けて `python3 scripts/mod-samples/make_pairs.py jtrans-X.Y.Z.jar` で作る（`src/mod-pairs.json`）。
+  英語の原文は jtrans の jar に入っていないので、各MODの配布ファイル（Modrinth）から同じバージョンの原文を読む。初回は30分ほど。
+  読んだ原文は `.cache/originals/` に残る（git には入れない）。
+  Modrinth にないMODは、jar を入れたフォルダを後ろに付けて `python3 scripts/mod-samples/make_pairs.py jtrans-X.Y.Z.jar フォルダ` で足せる。
+- 例の選び方は `scripts/mod-samples/choose.py`。説明文・進捗・由来の文を優先し、名前は少しだけ添える。
+  例が少ないMODだけは設定や操作の文からも補う。
+- 原文だけが更新されて訳が古いままの組みは `scripts/mod-samples/match.py` が見つけて、例から外す。
+- 原文が見つからないMODは、`make_mod_samples.py` が選んだ日本語だけを載せる。
 - 同じスクリプトが `src/modpack-samples.json` も作る。MODパックのページ（`/modpacks/` と `/modpacks/<id>/`）は
   これと release-data の `modpacks` から生成する。英日対訳は jar の `modpack-text-v2.tsv`（MON SWAT は専用の表）から取る。
 - 訳が50件未満のMODパックのページは `noindex`・サイトマップ対象外（`isIndexableModpack`）。

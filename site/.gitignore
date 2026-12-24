@@ -4,3 +4,4 @@ dist/
 .wrangler-dry-run/
 src/asset-manifest.js
 _backup-*/
+.cache/
