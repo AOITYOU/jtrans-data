@@ -83,6 +83,11 @@ python3 scripts/mod-samples/make_mod_samples.py path/to/jtrans-X.Y.Z.jar
 - ローダー別ページ（`/minecraft/<版>/<ローダー>/`）はバージョン別ページとほぼ同じ一覧なので `noindex,follow`・サイトマップ対象外。
 - サイトマップの `lastmod` はトップ・ガイド・バージョン別ページだけに付ける（MODページ全件に同じ日付を付けない）。
 
+## まとめて調べる（`/check/`）
+
+- `src/assets/check.js` が、選んだ jar の目次とMODの情報（`mods.toml`・`fabric.mod.json` など）をブラウザの中で読み、`/api/mods.json` と突き合わせる。送信はしない。
+- MODのID（namespace・`modId`・`aliases`）で探し、なければ名前で探す。バージョンとMODローダーは、ファイル名と入っている情報から見当をつけ、違えば選び直せる。
+
 ## ガイド
 
 - `/guide/minecraft-mod-japanese/`：入れ方・前後比較・報告窓口・FAQ（`renderGuidePage`）

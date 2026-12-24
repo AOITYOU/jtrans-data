@@ -121,6 +121,20 @@ p + .steps { margin-top: 28px; }
 .faq dd { margin-top: 6px; color: var(--ink-2); }
 .faq dd + dt { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
 
+/* まとめて調べる */
+.pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.over .panel:first-child { outline: 2px dashed var(--ink); outline-offset: 16px; }
+@media (hover: none) { .drop { display: none; } }
+.state:not(:empty) { margin-top: 28px; font-size: 20px; }
+#result { scroll-margin-top: var(--head); outline: 0; }
+.tabs + .tabs { margin-top: 20px; }
+.total { font-size: clamp(24px, 2.37vw, 38px); font-weight: 500; line-height: 1.5; }
+.found { margin-top: 56px; }
+.found h2 { font-size: 22px; font-weight: 500; }
+.found .note { margin: 4px 0 16px; }
+.found .button { margin-top: 20px; }
+.found + .found:has(details) { margin-top: 32px; }
+
 @media (hover: hover) {
   .crumbs a:hover,
   tbody a:hover { text-decoration: underline; text-decoration-thickness: 1px; }

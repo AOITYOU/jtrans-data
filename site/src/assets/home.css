@@ -66,6 +66,7 @@
 }
 .search:focus-visible { outline: 0; box-shadow: 0 2px 0 var(--ink); }
 .search::placeholder { color: var(--ink-3); opacity: 1; }
+.bulk { margin-top: 12px; color: var(--ink-2); text-align: right; }
 .main .tabs { margin: 26px 0 18px; }
 .none { padding: 28px 0; border-top: 1px solid var(--line); font-size: 18px; }
 .none a { display: inline-block; margin-top: 8px; }
@@ -87,6 +88,7 @@
   .intro h1 { font-size: clamp(20px, 6.4vw, 25px); }
   .switch { font-size: 16px; }
   .search { order: 2; height: 60px; font-size: 20px; }
+  .bulk { order: 2; text-align: left; }
   .vers {
     order: 3;
     position: static;

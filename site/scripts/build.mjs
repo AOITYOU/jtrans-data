@@ -32,6 +32,7 @@ const SOURCES = {
   home: "src/assets/home.css",
   pages: "src/assets/pages.css",
   homeJs: "src/assets/home.js",
+  checkJs: "src/assets/check.js",
 };
 
 const IMAGE_SOURCES = {

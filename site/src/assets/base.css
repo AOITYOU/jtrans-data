@@ -191,13 +191,13 @@ summary { cursor: pointer; }
 @media (max-width: 899px) {
   :root { --head: 64px; }
   .mast nav { gap: 24px; }
+  .long { display: none; }
   .ver { display: block; height: auto; padding: 0; font-size: 15px; line-height: 1.6; }
   .ver b { display: block; font-size: 34px; line-height: 40px; }
   .foot { margin-top: 80px; }
 }
 @media (max-width: 700px) {
-  .mast nav a:not(.download),
-  .long { display: none; }
+  .mast nav a:not(.download) { display: none; }
   .mast nav .download { padding: 7px 14px; font-size: 15px; }
   .row { grid-template-columns: minmax(0, 1fr); padding: 13px 0; }
   .row b { font-size: 19px; }
