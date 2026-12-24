@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MOD名に出てくる英単語のカタカナ読みを src/word-readings.json に足す（検索用）。
+"""MODとシェーダーの名前に出てくる英単語のカタカナ読みを src/word-readings.json に足す（検索用）。
 
 使い方: pip install e2k && python3 scripts/readings/make_readings.py
 すでに読みのある単語は変えない。読みが違うときは src/word-readings.json を直接直す。
@@ -15,7 +15,8 @@ import { readFileSync } from "node:fs";
 import { splitWords, isAcronym } from "./src/readings.mjs";
 const { mods } = JSON.parse(readFileSync("../jtrans-release-data.json", "utf8"));
 const table = JSON.parse(readFileSync("src/word-readings.json", "utf8"));
-const words = mods.flatMap((mod) => splitWords(mod.name, table)).filter((word) => /^[a-z']{2,}$/i.test(word) && !isAcronym(word));
+const { shaders } = JSON.parse(readFileSync("src/shaders.json", "utf8"));
+const words = [...mods, ...shaders].flatMap((mod) => splitWords(mod.name, table)).filter((word) => /^[a-z']{2,}$/i.test(word) && !isAcronym(word));
 console.log(JSON.stringify(words.map((word) => word.toLowerCase().replaceAll("'", ""))));
 """
 

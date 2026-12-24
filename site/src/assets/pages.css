@@ -121,6 +121,13 @@ p + .steps { margin-top: 28px; }
 .faq dd { margin-top: 6px; color: var(--ink-2); }
 .faq dd + dt { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
 
+/* シェーダー */
+.shaders { margin-top: 24px; }
+.shaders summary { list-style: none; }
+.shaders summary::-webkit-details-marker { display: none; }
+.shaders details[open] { padding-bottom: 28px; }
+.shaders .pairs { margin-top: 6px; }
+
 /* まとめて調べる */
 .pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .over .panel:first-child { outline: 2px dashed var(--ink); outline-offset: 16px; }

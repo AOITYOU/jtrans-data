@@ -17,7 +17,7 @@
   const versions = vers.slice(1).map((ver) => ver.dataset.version);
   const loaders = tabs.slice(1).map((tab) => tab.dataset.loader);
   const search = $("search"), rows = $("rows"), more = $("more"), none = $("none"), near = $("near"), excluded = $("excluded");
-  const others = $("others"), otherRows = $("otherRows"), live = $("live");
+  const others = $("others"), otherRows = $("otherRows"), shaders = $("shaders"), shaderRows = $("shaderRows"), live = $("live");
   // v・l は並び順の番号。-1 は「すべて」
   const state = { q: "", v: vers.findIndex((ver) => ver.hasAttribute("aria-current")) - 1, l: -1, n: PAGE };
   let data = null;
@@ -87,13 +87,14 @@
     if (!data) return;
     const word = key(state.q);
     const out = word ? data.excluded.filter((item) => key(item[0]).includes(word)) : [];
+    const shader = word ? data.shaders.filter((item) => item.key.includes(word)) : [];
     let found = data.mods, close = false;
     if (word) {
       // 名前順のまま。検索した言葉と同じ名前のMODだけ先頭に置く
       const same = (mod) => mod.name === word || mod.reading === word;
       found = found.filter((mod) => mod.key.includes(word) || mod.reading.includes(word));
       found = [...found.filter(same), ...found.filter((mod) => !same(mod))];
-      if (!found.length && !out.length && word.length > 3) {
+      if (!found.length && !out.length && !shader.length && word.length > 3) {
         // 見つからないときは、綴りや読みが近いMODを近い順に出す
         const limit = word.length > 7 ? 2 : 1;
         found = data.mods.map((mod) => [Math.min(gap(word, mod.name, limit), gap(word, mod.reading, limit)), mod])
@@ -117,8 +118,17 @@
     }));
     excluded.hidden = !out.length;
 
+    shaderRows.replaceChildren(...shader.slice(0, 12).map(([name, id]) => {
+      const item = el("li"), link = el("a", "row");
+      link.href = `/shaders/#${encodeURIComponent(id)}`;
+      link.append(el("b", "", name), el("span", "", "設定画面"));
+      item.append(link);
+      return item;
+    }));
+    shaders.hidden = !shader.length;
+
     near.hidden = !close || !hit.length;
-    none.hidden = hit.length > 0 || out.length > 0;
+    none.hidden = hit.length > 0 || out.length > 0 || (!rest.length && shader.length > 0);
     none.firstElementChild.textContent = rest.length ? "選んだ環境に対応するMODはありません" : "条件に合う対応MODはありません";
     live.textContent = `${hit.length.toLocaleString("en-US")} MOD`;
     tabs.forEach((tab, i) => { tab.disabled = i > 0 && !data.mods.some((mod) => has(mod, state.v, i - 1)); });
@@ -164,10 +174,11 @@
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
     .then((json) => {
       json.mods.forEach((mod) => {
-        mod.key = key(`${mod[0]} ${mod[1]} ${mod[3]}`);
+        mod.key = [mod[0], mod[1], ...mod[3].split(" ")].map(key).join(" ");
         mod.name = key(mod[0].replace(/^the /i, ""));
         mod.reading = key(mod[4]);
       });
+      json.shaders.forEach((item) => { item.key = `${key(item[0])} ${key(item[2])}`; });
       data = json;
       draw();
     })

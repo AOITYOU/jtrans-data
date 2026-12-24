@@ -563,6 +563,7 @@ function buildSitemapData(payload, derived) {
     "https://jtrans.aoiserver.com/guide/minecraft-mod-japanese/",
     "https://jtrans.aoiserver.com/guide/troubleshooting/",
     "https://jtrans.aoiserver.com/check/",
+    "https://jtrans.aoiserver.com/shaders/",
   ]);
   for (const version of Array.isArray(payload.versions) ? payload.versions : []) {
     if (!version?.label || !version?.key) continue;
@@ -940,6 +941,33 @@ function renderModpackIndex(payload) {
   });
 }
 
+// 設定画面を翻訳しているシェーダーパックの一覧。データは scripts/shaders/make_shaders.py が jar から作る
+function renderShadersPage() {
+  const canonical = "https://jtrans.aoiserver.com/shaders/";
+  const total = SHADERS.reduce((sum, item) => sum + item.count, 0);
+  const description = `jtransは、${SHADERS.length}種類のMinecraftシェーダーパックの設定画面を日本語にします。BSL ShadersやComplementary Shadersなど、対応シェーダーの一覧と翻訳例を載せています。`;
+  const row = (item) => {
+    const reading = readingOf(item.name, READINGS);
+    const head = `<b>${escapeHTML(item.name)}</b><span>${formatInteger(item.count)}件</span>`;
+    const link = item.url ? `<p class="note"><a href="${escapeURL(item.url)}" target="_blank" rel="noopener noreferrer">${item.url.includes("modrinth") ? "Modrinth" : "CurseForge"}で見る</a></p>` : "";
+    const pairs = item.samples.length ? `<table class="pairs"><thead><tr><th>英語</th><th>日本語</th></tr></thead><tbody>${item.samples.map(([en, ja]) => `<tr><td lang="en">${escapeHTML(en)}</td><td lang="ja">${escapeHTML(ja)}</td></tr>`).join("")}</tbody></table>` : "";
+    return `<li id="${escapeHTML(item.id)}"${reading ? ` data-reading="${escapeHTML(reading)}"` : ""}>${pairs || link ? `<details><summary class="row">${head}</summary>${pairs}${link}</details>` : `<div class="row">${head}</div>`}</li>`;
+  };
+  const body = `${crumbs(["シェーダー"])}
+    <div class="page-head"><h1>シェーダーの日本語化</h1><p class="lede">jtransは、シェーダーパックの設定画面も日本語にします。項目名、選択肢、説明文が対象です。</p></div>
+    <section class="panel"><div class="section-head"><h2>使い方</h2></div><p>IrisかOculusでシェーダーを使っている環境に、jtransを入れるだけです。シェーダーパックのファイルは変更しません。</p><ul class="notes"><li>OptiFineには対応していません。</li><li>シェーダーにもともと入っている日本語は、そのまま使います。</li><li>シェーダーの更新で英語の文が変わった項目は、次のjtransの更新まで英語で表示されます。</li></ul></section>
+    <section class="panel"><div class="section-head"><h2>対応シェーダー</h2><p>${formatInteger(SHADERS.length)}種類、${formatInteger(total)}件の訳</p><p>名前を押すと、翻訳例を見られます</p></div>
+      <div><input class="search" id="search" type="search" placeholder="シェーダー名で検索" aria-label="シェーダー名で検索" autocomplete="off" enterkeyhint="search">
+      <p class="note" id="none" hidden>条件に合うシェーダーはありません</p>
+      <ol class="rows shaders">${SHADERS.map(row).join("")}</ol></div>
+    </section>`;
+  return renderShell({
+    title: `Minecraftシェーダーの設定画面を日本語化 | 対応${SHADERS.length}種類 - jtrans`,
+    description, canonical, body, script: ASSETS.shadersJs,
+    jsonLd: { "@context": "https://schema.org", "@type": "CollectionPage", "@id": canonical, "url": canonical, "name": "シェーダーの日本語化", "description": description, "inLanguage": "ja" },
+  });
+}
+
 // modsフォルダを選ぶと、日本語になるMODを一覧にするページ。処理は src/assets/check.js
 function renderCheckPage(payload) {
   const canonical = "https://jtrans.aoiserver.com/check/";
@@ -1055,10 +1083,10 @@ function renderGuidePage(payload) {
 const DOWNLOAD = "https://www.curseforge.com/minecraft/mc-mods/jtrans";
 // トップは紋が冒頭にあるので、上部には置かない（withMark = false）
 function siteHeader(withMark) {
-  return `<header class="mast"><div class="wrap"><a class="brand" href="/">${withMark ? `<img src="${ASSETS.jtransMon}" width="30" height="30" alt="">` : ""}All Japanese Translate</a><nav aria-label="メニュー"><a href="/check/">まとめて調べる</a><a href="/modpacks/">MODパック</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a class="download" href="${DOWNLOAD}" target="_blank" rel="noopener noreferrer"><span class="long">CurseForgeで</span>ダウンロード</a></nav></div></header>`;
+  return `<header class="mast"><div class="wrap"><a class="brand" href="/">${withMark ? `<img src="${ASSETS.jtransMon}" width="30" height="30" alt="">` : ""}All Japanese Translate</a><nav aria-label="メニュー"><a href="/check/">まとめて調べる</a><a href="/modpacks/">MODパック</a><a href="/shaders/">シェーダー</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a class="download" href="${DOWNLOAD}" target="_blank" rel="noopener noreferrer"><span class="long">CurseForgeで</span>ダウンロード</a></nav></div></header>`;
 }
 function siteFooter() {
-  return `<footer class="foot"><div class="wrap"><p>各MODとは独立した非公式の翻訳MODです。© 2026 aoityou</p><nav aria-label="フッター"><a href="/check/">まとめて調べる</a><a href="/modpacks/">MODパック</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a href="/guide/troubleshooting/">日本語にならないとき</a><a href="${DOWNLOAD}/files/all" target="_blank" rel="noopener noreferrer">更新履歴</a><a href="${DOWNLOAD}/comments" target="_blank" rel="noopener noreferrer">報告・要望</a><a href="https://github.com/AOITYOU/jtrans-data" target="_blank" rel="noopener noreferrer">対応データ</a></nav></div></footer>`;
+  return `<footer class="foot"><div class="wrap"><p>各MODとは独立した非公式の翻訳MODです。© 2026 aoityou</p><nav aria-label="フッター"><a href="/check/">まとめて調べる</a><a href="/modpacks/">MODパック</a><a href="/shaders/">シェーダー</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a href="/guide/troubleshooting/">日本語にならないとき</a><a href="${DOWNLOAD}/files/all" target="_blank" rel="noopener noreferrer">更新履歴</a><a href="${DOWNLOAD}/comments" target="_blank" rel="noopener noreferrer">報告・要望</a><a href="https://github.com/AOITYOU/jtrans-data" target="_blank" rel="noopener noreferrer">対応データ</a></nav></div></footer>`;
 }
 
 function renderShell({ title, description, canonical, body, jsonLd = null, robots = "index,follow", script = "" }) {
@@ -1162,12 +1190,17 @@ export function buildModIndex(payload) {
     return [mod.name, mod.id, support, extra, readingOf(mod.name, READINGS)];
   });
   const excluded = (payload.excludedMods || []).filter((item) => item?.name).map((item) => [item.name, item.reason || ""]);
-  return { versions: versions.map((version) => version.label), loaders: codes.map((code) => payload.loaders[code].label), mods, excluded };
+  return { versions: versions.map((version) => version.label), loaders: codes.map((code) => payload.loaders[code].label), mods, excluded, shaders: SHADERS.map((item) => [item.name, item.id, readingOf(item.name, READINGS)]) };
 }
 
 let READINGS = {};
 export function setWordReadings(table) {
   READINGS = table;
+}
+
+let SHADERS = [];
+export function setShaders(shaders) {
+  SHADERS = shaders;
 }
 
 let HERO = null;
@@ -1269,6 +1302,7 @@ export function prerenderSite(payload, homeTemplateHTML) {
   put("guide/minecraft-mod-japanese/index.html", renderGuidePage(payload));
   put("guide/troubleshooting/index.html", renderTroubleshootPage(payload));
   put("check/index.html", renderCheckPage(payload));
+  put("shaders/index.html", renderShadersPage());
   put("index.html", renderHomeHTML(payload, derived, homeTemplateHTML));
   put("404.html", render404HTML());
   if (modpackList(payload).length) {

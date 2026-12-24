@@ -132,6 +132,18 @@ button, input { font: inherit; color: inherit; }
   text-decoration: none;
   cursor: pointer;
 }
+.search {
+  width: 100%;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  font-size: 24px;
+}
+.search:focus-visible { outline: 0; box-shadow: 0 2px 0 var(--ink); }
+.search::placeholder { color: var(--ink-3); opacity: 1; }
 .vers { display: flex; flex-direction: column; }
 .ver {
   position: relative;
@@ -188,16 +200,19 @@ summary { cursor: pointer; }
   .tab:not(:disabled):hover { color: var(--ink); }
 }
 
-@media (max-width: 899px) {
-  :root { --head: 64px; }
+@media (max-width: 1080px) {
   .mast nav { gap: 24px; }
   .long { display: none; }
+}
+@media (max-width: 899px) {
+  :root { --head: 64px; }
+  .mast nav a:not(.download) { display: none; }
+  .search { height: 60px; font-size: 20px; }
   .ver { display: block; height: auto; padding: 0; font-size: 15px; line-height: 1.6; }
   .ver b { display: block; font-size: 34px; line-height: 40px; }
   .foot { margin-top: 80px; }
 }
 @media (max-width: 700px) {
-  .mast nav a:not(.download) { display: none; }
   .mast nav .download { padding: 7px 14px; font-size: 15px; }
   .row { grid-template-columns: minmax(0, 1fr); padding: 13px 0; }
   .row b { font-size: 19px; }

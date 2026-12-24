@@ -33,6 +33,7 @@ const SOURCES = {
   pages: "src/assets/pages.css",
   homeJs: "src/assets/home.js",
   checkJs: "src/assets/check.js",
+  shadersJs: "src/assets/shaders.js",
 };
 
 const IMAGE_SOURCES = {
@@ -122,7 +123,7 @@ await writeFile("dist/index.html", html);
 console.log(`  src/index.html             -> dist/index.html (${kb(Buffer.byteLength(html))})`);
 
 // ---- v7: release-data からの静的生成 ----
-const { DATA_URL, prerenderSite, setAssetManifest, setIndexAllowlist, setModSamples, setModpackSamples, setHeroPhrases, setWordReadings, setModOriginals } = await import("../src/render.mjs");
+const { DATA_URL, prerenderSite, setAssetManifest, setIndexAllowlist, setModSamples, setModpackSamples, setHeroPhrases, setWordReadings, setShaders, setModOriginals } = await import("../src/render.mjs");
 setAssetManifest(manifest);
 // 検索に出すMODページの一覧（src/seo-index-mods.json）。無ければ全MODを従来どおり判定する。
 try {
@@ -149,6 +150,7 @@ try {
 
 setModOriginals(JSON.parse(await readFile("src/mod-originals.json", "utf8")));
 setWordReadings(JSON.parse(await readFile("src/word-readings.json", "utf8")));
+setShaders(JSON.parse(await readFile("src/shaders.json", "utf8")).shaders);
 setHeroPhrases(JSON.parse(await readFile("src/hero-phrases.json", "utf8")));
 
 async function loadReleaseDataText() {
