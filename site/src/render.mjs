@@ -509,6 +509,13 @@ function modpackLoaders(payload, pack) {
   return asList(pack.loaders).flatMap((code) => String(code).split("")).map((code) => payload.loaders?.[code]?.label || code).filter((v, i, a) => a.indexOf(v) === i);
 }
 
+// 翻訳例に並べる英語の原文（src/mod-originals.json。scripts/mod-samples/fetch_originals.py で各MODの配布ファイルから集める）
+let MOD_ORIGINALS = {};
+export function setModOriginals(map) {
+  MOD_ORIGINALS = map || {};
+}
+const MIN_PAIRS = 3;
+
 function modSamples(mod) {
   return MOD_SAMPLES?.[mod?.id] || null;
 }
@@ -708,6 +715,10 @@ function crumbs(...items) {
 function linkRows(entries) {
   return `<ul class="rows">${entries.map(([name, href, side = ""]) => `<li><a class="row" href="${href}"><b>${escapeHTML(name)}</b>${side ? `<span>${escapeHTML(side)}</span>` : ""}</a></li>`).join("")}</ul>`;
 }
+// 英語の原文と訳を左右に並べる表。MODページとMODパックのページで共通
+function pairTable(entries) {
+  return `<table class="pairs"><thead><tr><th>英語</th><th>日本語</th></tr></thead><tbody>${entries.map((entry) => `<tr><td lang="en">${escapeHTML(entry.en)}</td><td lang="ja">${escapeHTML(entry.ja)}</td></tr>`).join("")}</tbody></table>`;
+}
 function breakdownList(items) {
   return `<dl class="breakdown">${items.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHTML(String(value))}</dd></div>`).join("")}</dl>`;
 }
@@ -763,8 +774,14 @@ function renderModPage(payload, mod, derived) {
   const description = exampleNames
     ? `${modName}を日本語化するには、翻訳MOD「jtrans」を一緒に入れるだけ。${exampleNames}など${formatInteger(sampleData.keys)}件の訳を収録。Minecraft ${versionText}${loaderNames.length ? `（${loaderNames.join(" / ")}）` : ""}に対応。`
     : `${modName}を日本語化するには、翻訳MOD「jtrans」を一緒に入れるだけ。Minecraft ${versionText}${loaderNames.length ? `（${loaderNames.join(" / ")}）` : ""}に対応。バージョンごとの翻訳方式と翻訳項目数も確認できます。`;
+  // 原文がそろっている例だけを並べる。原文がほとんど見つからないMODは、日本語だけを載せる
+  const originals = MOD_ORIGINALS[mod.id] || {};
+  const pairs = samples.filter((entry) => originals[entry.id]).map((entry) => ({ en: originals[entry.id], ja: entry.ja }));
+  const examples = pairs.length && (pairs.length >= MIN_PAIRS || pairs.length === samples.length)
+    ? pairTable(pairs)
+    : `<ul class="examples">${samples.map((entry) => `<li>${escapeHTML(entry.ja)}</li>`).join("")}</ul>`;
   const samplesHTML = samples.length
-    ? `<section class="panel"><div class="section-head"><h2>翻訳例</h2><p>${formatInteger(sampleData.keys)}件の訳から抜粋</p></div><table class="samples"><tbody>${samples.map((entry) => `<tr><td lang="ja"${entry.kind === "説明文" ? ' class="sentence"' : ""}>${escapeHTML(entry.ja)}</td><td class="id">${escapeHTML(entry.kind)}<code>${escapeHTML(entry.id)}</code></td></tr>`).join("")}</tbody></table>${Array.isArray(sampleData.breakdown) && sampleData.breakdown.length ? breakdownList(sampleData.breakdown.map(([label, count]) => [escapeHTML(label), formatInteger(count)])) : ""}</section>`
+    ? `<section class="panel"><div class="section-head"><h2>翻訳例</h2><p>${formatInteger(sampleData.keys)}件の訳から抜粋</p></div>${examples}${Array.isArray(sampleData.breakdown) && sampleData.breakdown.length ? breakdownList(sampleData.breakdown.map(([label, count]) => [escapeHTML(label), formatInteger(count)])) : ""}</section>`
     : "";
   const jsonLd = {
     "@context": "https://schema.org",
@@ -871,7 +888,7 @@ function renderModpackPage(payload, pack) {
   const what = [questCount ? "クエスト" : "", uiCount ? "独自の画面" : ""].filter(Boolean).join("と") || "独自の表示";
   const description = `${name}を日本語化するには、翻訳MOD「jtrans」を入れるだけ。${what}の英語を日本語にします${questCount ? `（クエスト文${formatInteger(questCount)}件）` : ""}。Minecraft ${mc.join(" / ") || "—"}${loaders.length ? `（${loaders.join(" / ")}）` : ""}${pack.packVersion ? `・パック版 ${pack.packVersion}` : ""}に対応。`;
   const sampleHTML = samples.length
-    ? `<section class="panel"><div class="section-head"><h2>翻訳例</h2></div><table class="samples pairs"><thead><tr><th>英語</th><th>日本語</th></tr></thead><tbody>${samples.map((entry) => `<tr><td lang="en">${escapeHTML(entry.en)}</td><td lang="ja">${escapeHTML(entry.ja)}</td></tr>`).join("")}</tbody></table></section>`
+    ? `<section class="panel"><div class="section-head"><h2>翻訳例</h2></div>${pairTable(samples)}</section>`
     : "";
   const notes = (Array.isArray(pack.notes) ? pack.notes : []).filter((n) => typeof n === "string" && n.trim());
   const others = modpackList(payload).filter((other) => other.id !== pack.id);

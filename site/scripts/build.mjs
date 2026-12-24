@@ -121,7 +121,7 @@ await writeFile("dist/index.html", html);
 console.log(`  src/index.html             -> dist/index.html (${kb(Buffer.byteLength(html))})`);
 
 // ---- v7: release-data からの静的生成 ----
-const { DATA_URL, prerenderSite, setAssetManifest, setIndexAllowlist, setModSamples, setModpackSamples, setHeroPhrases } = await import("../src/render.mjs");
+const { DATA_URL, prerenderSite, setAssetManifest, setIndexAllowlist, setModSamples, setModpackSamples, setHeroPhrases, setModOriginals } = await import("../src/render.mjs");
 setAssetManifest(manifest);
 // 検索に出すMODページの一覧（src/seo-index-mods.json）。無ければ全MODを従来どおり判定する。
 try {
@@ -146,6 +146,7 @@ try {
   setModpackSamples(null);
 }
 
+setModOriginals(JSON.parse(await readFile("src/mod-originals.json", "utf8")));
 setHeroPhrases(JSON.parse(await readFile("src/hero-phrases.json", "utf8")));
 
 async function loadReleaseDataText() {
