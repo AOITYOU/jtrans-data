@@ -13,13 +13,13 @@
   const PAGE = 50;
   const STORE = "jtrans-env";
   const vers = [...document.querySelectorAll(".ver")];
-  const tabs = [...document.querySelectorAll(".main .tab")];
+  const tabs = [...document.querySelectorAll(".filters .tabs .tab")];
   const versions = vers.slice(1).map((ver) => ver.dataset.version);
   const loaders = tabs.slice(1).map((tab) => tab.dataset.loader);
   const search = $("search"), rows = $("rows"), more = $("more"), none = $("none"), near = $("near"), excluded = $("excluded");
-  const others = $("others"), otherRows = $("otherRows"), shaders = $("shaders"), shaderRows = $("shaderRows"), live = $("live");
+  const others = $("others"), otherRows = $("otherRows"), shaders = $("shaders"), shaderRows = $("shaderRows"), fresh = $("fresh"), live = $("live");
   // v・l は並び順の番号。-1 は「すべて」
-  const state = { q: "", v: vers.findIndex((ver) => ver.hasAttribute("aria-current")) - 1, l: -1, n: PAGE };
+  const state = { q: "", v: vers.findIndex((ver) => ver.hasAttribute("aria-current")) - 1, l: -1, fresh: false, n: PAGE };
   let data = null;
   let turn = 0;
 
@@ -70,6 +70,7 @@
   const mark = () => {
     vers.forEach((ver, i) => (i - 1 === state.v ? ver.setAttribute("aria-current", "true") : ver.removeAttribute("aria-current")));
     tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i - 1 === state.l)));
+    fresh?.setAttribute("aria-pressed", String(state.fresh));
   };
   const save = () => {
     const mc = state.v < 0 ? "all" : versions[state.v];
@@ -78,6 +79,7 @@
     put("q", state.q.trim());
     put("mc", mc);
     put("loader", state.l < 0 ? "" : loaders[state.l]);
+    put("new", state.fresh ? "1" : "");
     history.replaceState(history.state, "", url);
     try { localStorage.setItem(STORE, mc); } catch { /* 保存できない環境 */ }
   };
@@ -102,13 +104,14 @@
         close = found.length > 0;
       }
     }
+    if (state.fresh) found = found.filter((mod) => mod[5]);
     const hit = found.filter((mod) => has(mod, state.v, state.l));
     rows.replaceChildren(...hit.slice(0, state.n).map((mod) => row(mod, state.v, state.l)));
     more.hidden = hit.length <= state.n;
 
     // 選んだバージョンやMODローダーにないものは、別枠で出す
-    const rest = word ? found.filter((mod) => !has(mod, state.v, state.l)) : [];
-    otherRows.replaceChildren(...rest.slice(0, 12).map((mod) => row(mod, -1, -1)));
+    const rest = word || state.fresh ? found.filter((mod) => !has(mod, state.v, state.l)) : [];
+    otherRows.replaceChildren(...rest.slice(0, state.fresh ? undefined : 12).map((mod) => row(mod, -1, -1)));
     others.hidden = !rest.length;
 
     excluded.replaceChildren(...out.map(([name, reason]) => {
@@ -145,6 +148,7 @@
   if (mc === "all") state.v = -1;
   else if (versions.includes(mc)) state.v = versions.indexOf(mc);
   state.l = loaders.indexOf(params.get("loader"));
+  state.fresh = Boolean(fresh) && params.get("new") === "1";
   state.q = search.value = params.get("q") || "";
   mark();
 
@@ -154,6 +158,7 @@
     timer = setTimeout(() => change({ q: search.value }), 80);
   });
   tabs.forEach((tab, i) => tab.addEventListener("click", () => change({ l: i - 1 })));
+  fresh?.addEventListener("click", () => change({ fresh: !state.fresh }));
   more.addEventListener("click", () => {
     state.n += PAGE;
     draw();

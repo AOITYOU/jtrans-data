@@ -84,6 +84,10 @@ python3 scripts/mod-samples/make_mod_samples.py path/to/jtrans-X.Y.Z.jar
 - ローダー別ページ（`/minecraft/<版>/<ローダー>/`）はバージョン別ページとほぼ同じ一覧なので `noindex,follow`・サイトマップ対象外。
 - サイトマップの `lastmod` はトップ・ガイド・バージョン別ページだけに付ける（MODページ全件に同じ日付を付けない）。
 
+## 新しく対応したMOD
+
+トップの「jtrans 1.9.5で追加」は、MODの `addedIn` が release-data の `release.version` と同じものを絞り込む。リリースJSONを替えれば自動で切り替わる（該当が0件ならボタンを出さない）。
+
 ## まとめて調べる（`/check/`）
 
 - `src/assets/check.js` が、選んだ jar の目次とMODの情報（`mods.toml`・`fabric.mod.json` など）をブラウザの中で読み、`/api/mods.json` と突き合わせる。送信はしない。

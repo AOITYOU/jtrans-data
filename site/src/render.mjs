@@ -1187,7 +1187,8 @@ export function buildModIndex(payload) {
     const support = versions.map((version) => codes.reduce((bits, code, i) => bits | ((mod[version.key] || []).includes(code) ? 1 << i : 0), 0).toString(16)).join("");
     const words = [mod.modId, ...asList(mod.aliases), ...asList(mod.namespaces), ...Object.values(mod.namespacesByVersion || {}).flat()];
     const extra = [...new Set(words)].filter((word) => word && word !== mod.id).join(" ");
-    return [mod.name, mod.id, support, extra, readingOf(mod.name, READINGS)];
+    const row = [mod.name, mod.id, support, extra, readingOf(mod.name, READINGS)];
+    return isFresh(mod, payload) ? [...row, 1] : row;
   });
   const excluded = (payload.excludedMods || []).filter((item) => item?.name).map((item) => [item.name, item.reason || ""]);
   return { versions: versions.map((version) => version.label), loaders: codes.map((code) => payload.loaders[code].label), mods, excluded, shaders: SHADERS.map((item) => [item.name, item.id, readingOf(item.name, READINGS)]) };
@@ -1197,6 +1198,9 @@ let READINGS = {};
 export function setWordReadings(table) {
   READINGS = table;
 }
+
+// 最新のjtransで対応したMODか
+const isFresh = (mod, payload) => Boolean(mod.addedIn) && mod.addedIn === payload.release?.version;
 
 let SHADERS = [];
 export function setShaders(shaders) {
@@ -1238,6 +1242,7 @@ function renderHomeHTML(payload, derived, template) {
     PAIR: heroPair(payload.mods),
     VERSIONS: all + versionLinks(payload, derived, current.key),
     LOADERS: `<button class="tab" type="button" aria-pressed="true">すべて</button>${Object.entries(payload.loaders).map(([code, loader]) => `<button class="tab" type="button" aria-pressed="false" data-loader="${escapeHTML(loader.label)}"${supported.has(code) ? "" : " disabled"}>${escapeHTML(loader.label)}</button>`).join("")}`,
+    FRESH: ordered.some((mod) => isFresh(mod, payload)) ? `<button class="tab" id="fresh" type="button" aria-pressed="false">jtrans ${escapeHTML(payload.release.version)}で追加</button>` : "",
     ROWS: rows.map((mod) => `<li><a class="row" href="/mods/${encodeURIComponent(mod.id)}/"><b>${escapeHTML(mod.name)}</b><span>${escapeHTML(mod[current.key].map((code) => payload.loaders[code]?.label || code).join("、"))}</span></a></li>`).join(""),
     FOOTER: siteFooter(),
   };
