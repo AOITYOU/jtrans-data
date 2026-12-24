@@ -7,6 +7,7 @@
  * このモジュールは scripts/build.mjs からだけ import される。
  * 実行時の Worker（src/worker.js）はここを import しない。
  */
+import { readingOf } from "./readings.mjs";
 
 // F1: /assets/ のハッシュ付きファイル名はビルドが決める。ここに直書きすると
 // CSSを直したときに変え忘れて、1年 immutable の古いファイルが配られる。
@@ -995,7 +996,7 @@ function renderGuidePage(payload) {
     .filter((note) => typeof note === "string" && note.trim());
   const body = `${crumbs(["導入ガイド"])}
     <div class="page-head"><h1>Minecraft MODを日本語化する方法</h1></div>
-    <section class="panel"><div class="section-head"><h2>入れ方</h2></div><ol class="steps"><li><span><a href="${download}" target="_blank" rel="noopener noreferrer">CurseForge</a>から、遊ぶ環境に合うjtransをダウンロード</span></li><li><span><code>.jar</code> ファイルを <code>mods</code> フォルダに入れる</span></li><li><span>Minecraftを起動する（jtrans側の設定は不要）</span></li></ol><p class="note">jtransは翻訳だけを入れるMODです。遊びたいMOD本体と、その前提MODは別に入れてください。</p><p class="note">日本語にならないときは<a href="/guide/troubleshooting/">確認ポイント</a>を見てください。</p></section>
+    <section class="panel"><div class="section-head"><h2>入れ方</h2></div><ol class="steps"><li><span><a href="${download}" target="_blank" rel="noopener noreferrer">CurseForge</a>から、最新のjtransをダウンロード</span></li><li><span><code>.jar</code> ファイルを <code>mods</code> フォルダに入れる</span></li><li><span>Minecraftを起動する（jtrans側の設定は不要）</span></li></ol><p class="note">jtransは1つのファイルで、対応しているすべてのバージョンとMODローダーに使えます。翻訳だけを入れるMODなので、遊びたいMOD本体と、その前提MODは別に入れてください。</p><p class="note">日本語にならないときは<a href="/guide/troubleshooting/">確認ポイント</a>を見てください。</p></section>
     ${compare ? `<section class="panel"><div class="section-head"><h2>翻訳の前後比較</h2></div><div>${compare}</div></section>` : ""}
     <section class="panel"><div class="section-head"><h2>報告・要望</h2></div><p>誤訳・未翻訳の報告や、対応してほしいMODの要望は、CurseForgeのコメント欄へ。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。元のMOD作者への問い合わせはご遠慮ください。</p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く</a>${untranslated.length ? `<details><summary>意図的に翻訳していないもの</summary><ul class="notes">${untranslated.map((note) => `<li>${escapeHTML(normalizeJtransBrand(note))}</li>`).join("")}</ul></details>` : ""}</section>
     <section class="panel"><div class="section-head"><h2>よくある質問</h2></div><dl class="faq"><dt>一覧にない環境でも使えますか？</dt><dd>言語ファイルの翻訳は、一覧にない環境でも反映される場合があります。ただしMOD側の更新で一部が英語に戻ることがあり、ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。</dd><dt>すべての英語が日本語になりますか？</dt><dd>MODの作りによっては、独自の画面や動的な表示に英語が残る場合があります。</dd><dt>MODパックのクエストも日本語になりますか？</dt><dd>対応しているMODパックでは、クエスト文や独自の画面も日本語になります。<a href="/modpacks/">対応MODパックの一覧</a>から確認できます。</dd><dt>対応MODを探すには？</dt><dd><a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）から確認できます。</dd></dl></section>
@@ -1126,10 +1127,15 @@ export function buildModIndex(payload) {
     const support = versions.map((version) => codes.reduce((bits, code, i) => bits | ((mod[version.key] || []).includes(code) ? 1 << i : 0), 0).toString(16)).join("");
     const words = [...asList(mod.aliases), ...asList(mod.namespaces), ...Object.values(mod.namespacesByVersion || {}).flat()];
     const extra = [...new Set(words)].filter((word) => word && word !== mod.id).join(" ");
-    return extra ? [mod.name, mod.id, support, extra] : [mod.name, mod.id, support];
+    return [mod.name, mod.id, support, extra, readingOf(mod.name, READINGS)];
   });
   const excluded = (payload.excludedMods || []).filter((item) => item?.name).map((item) => [item.name, item.reason || ""]);
   return { versions: versions.map((version) => version.label), loaders: codes.map((code) => payload.loaders[code].label), mods, excluded };
+}
+
+let READINGS = {};
+export function setWordReadings(table) {
+  READINGS = table;
 }
 
 let HERO = null;

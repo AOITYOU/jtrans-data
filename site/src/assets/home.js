@@ -16,14 +16,41 @@
   const tabs = [...document.querySelectorAll(".main .tab")];
   const versions = vers.slice(1).map((ver) => ver.dataset.version);
   const loaders = tabs.slice(1).map((tab) => tab.dataset.loader);
-  const search = $("search"), rows = $("rows"), more = $("more"), none = $("none"), excluded = $("excluded");
+  const search = $("search"), rows = $("rows"), more = $("more"), none = $("none"), near = $("near"), excluded = $("excluded");
   const others = $("others"), otherRows = $("otherRows"), live = $("live");
   // v・l は並び順の番号。-1 は「すべて」
   const state = { q: "", v: vers.findIndex((ver) => ver.hasAttribute("aria-current")) - 1, l: -1, n: PAGE };
   let data = null;
   let turn = 0;
 
-  const key = (text) => String(text).normalize("NFKC").toLowerCase().replace(/[\s'’`:：_\-・.,!()[\]]/g, "");
+  // カタカナの書き方の違い（ディライト／デライト、メイド／メード、ヴ／ブ、っ・ーの有無など）をそろえる
+  const kana = (text) => text
+    .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 96))
+    .replace(/[ッー]/g, "")
+    .replace(/ヴ/g, "ブ").replace(/ブァ/g, "バ").replace(/ブィ/g, "ビ").replace(/ブェ/g, "ベ").replace(/ブォ/g, "ボ")
+    .replace(/ディウ/g, "ジウ").replace(/ティ/g, "テ").replace(/ディ/g, "デ").replace(/トゥ/g, "ト").replace(/ドゥ/g, "ド")
+    .replace(/[ァィゥェォャュョ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 1))
+    .replace(/([エケセテネヘメレゲゼデベペ])イ/g, "$1").replace(/([オコソトノホモヨロゴゾドボポ])ウ/g, "$1")
+    .replace(/ヂ/g, "ジ").replace(/ヅ|ズ/g, "ス");
+  const key = (text) => {
+    const plain = String(text).normalize("NFKC").toLowerCase().replace(/[\s'’`:：_\-・.,!()[\]]/g, "");
+    return /[ぁ-ヶ]/.test(plain) ? kana(plain) : plain;
+  };
+  // text の中で word にいちばん似た部分との違い（文字数）。limit を超えたら打ち切る
+  const gap = (word, text, limit) => {
+    let prev = new Array(text.length + 1).fill(0);
+    for (let i = 1; i <= word.length; i += 1) {
+      const next = [i];
+      let least = i;
+      for (let j = 1; j <= text.length; j += 1) {
+        next[j] = Math.min(prev[j] + 1, next[j - 1] + 1, prev[j - 1] + (word[i - 1] === text[j - 1] ? 0 : 1));
+        if (next[j] < least) least = next[j];
+      }
+      if (least > limit) return Infinity;
+      prev = next;
+    }
+    return Math.min(...prev);
+  };
   // mod[2] はバージョンごとに1文字。対応するMODローダーを16進の1桁で表す
   const has = (mod, v, l) => (v < 0 ? [...mod[2]] : [mod[2][v]]).some((hex) => {
     const bits = parseInt(hex, 16);
@@ -59,12 +86,20 @@
     mark();
     if (!data) return;
     const word = key(state.q);
-    let found = data.mods;
+    const out = word ? data.excluded.filter((item) => key(item[0]).includes(word)) : [];
+    let found = data.mods, close = false;
     if (word) {
       // 名前順のまま。検索した言葉と同じ名前のMODだけ先頭に置く
-      const same = (mod) => key(mod[0]) === word;
-      found = found.filter((mod) => mod.key.includes(word));
+      const same = (mod) => mod.name === word || mod.reading === word;
+      found = found.filter((mod) => mod.key.includes(word) || mod.reading.includes(word));
       found = [...found.filter(same), ...found.filter((mod) => !same(mod))];
+      if (!found.length && !out.length && word.length > 3) {
+        // 見つからないときは、綴りや読みが近いMODを近い順に出す
+        const limit = word.length > 7 ? 2 : 1;
+        found = data.mods.map((mod) => [Math.min(gap(word, mod.name, limit), gap(word, mod.reading, limit)), mod])
+          .filter((pair) => pair[0] <= limit).sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length).map((pair) => pair[1]);
+        close = found.length > 0;
+      }
     }
     const hit = found.filter((mod) => has(mod, state.v, state.l));
     rows.replaceChildren(...hit.slice(0, state.n).map((mod) => row(mod, state.v, state.l)));
@@ -75,7 +110,6 @@
     otherRows.replaceChildren(...rest.slice(0, 12).map((mod) => row(mod, -1, -1)));
     others.hidden = !rest.length;
 
-    const out = word ? data.excluded.filter((item) => key(item[0]).includes(word)) : [];
     excluded.replaceChildren(...out.map(([name, reason]) => {
       const item = el("details");
       item.append(el("summary", "", `${name}は対象外です`), el("p", "", reason));
@@ -83,6 +117,7 @@
     }));
     excluded.hidden = !out.length;
 
+    near.hidden = !close || !hit.length;
     none.hidden = hit.length > 0 || out.length > 0;
     none.firstElementChild.textContent = rest.length ? "選んだ環境に対応するMODはありません" : "条件に合う対応MODはありません";
     live.textContent = `${hit.length.toLocaleString("en-US")} MOD`;
@@ -128,7 +163,11 @@
   fetch("/api/mods.json")
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
     .then((json) => {
-      json.mods.forEach((mod) => { mod.key = key(`${mod[0]} ${mod[1]} ${mod[3] || ""}`); });
+      json.mods.forEach((mod) => {
+        mod.key = key(`${mod[0]} ${mod[1]} ${mod[3]}`);
+        mod.name = key(mod[0].replace(/^the /i, ""));
+        mod.reading = key(mod[4]);
+      });
       data = json;
       draw();
     })

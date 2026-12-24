@@ -28,6 +28,7 @@
 | `src/assets/home.css` | トップページ |
 | `src/assets/pages.css` | MOD・バージョン別・MODパック・ガイド・404 |
 | `src/assets/home.js` | トップの検索・バージョン切り替え・一覧と、冒頭の紋の動き |
+| `src/word-readings.json` | MOD名に出る英単語のカタカナ読み（検索用。手で直してよい）。MOD名の読みは `src/readings.mjs` がこれを並べて作る。新しい単語は `scripts/readings/make_readings.py` で足す。足さなくても英語での検索はできる |
 | `src/hero-phrases.json` | トップの冒頭に並べる原文・訳・MODのID（手で編集する）。jar の訳と一致する対だけを使い、長さが釣り合うものを選ぶ。`tour` は自動で見せる順番。替えたら `scripts/og-image.html` の文と画像も替える |
 | `scripts/wordmark.py` | ロゴタイプ（All Japanese Translate）をSVGに書き出す。サイトでは使っていない |
 | `static/jtrans-mon.svg` | 紋（ロゴ）の元データ。色は #C50413 |
