@@ -166,13 +166,10 @@ export function normalizeReleaseData(payload) {
   return payload;
 }
 
-// トップの一覧の順番：対応している環境が多いMODから。同じ数なら名前順。
-function homeOrder(mods, versions) {
-  return mods
-    .filter((mod) => mod?.id && mod?.name)
-    .map((mod) => ({ mod, count: versions.reduce((sum, version) => sum + new Set(mod[version.key] || []).size, 0) }))
-    .sort((a, b) => b.count - a.count || NAME_COLLATOR.compare(a.mod.name, b.mod.name))
-    .map((entry) => entry.mod);
+// MODの並びは名前順。英字で始まる名前を先に、数字や記号で始まる名前を後に置く
+function byName(a, b) {
+  const [x, y] = [String(a?.name || ""), String(b?.name || "")];
+  return /^[a-z]/i.test(y) - /^[a-z]/i.test(x) || NAME_COLLATOR.compare(x, y);
 }
 
 function landingKey(versionKey, loaderCode = "") {
@@ -326,7 +323,7 @@ function getLandingMods(derived, versionKey, loaderCode) {
   const list = map?.get(key);
   if (!list) return [];
   if (!derived.sortedLists.has(list)) {
-    list.sort((a, b) => NAME_COLLATOR.compare(String(a?.name || ""), String(b?.name || "")));
+    list.sort(byName);
     derived.sortedLists.add(list);
   }
   return list;
@@ -810,7 +807,7 @@ function renderModPage(payload, mod, derived) {
   const body = `${crumbs(["対応MOD", "/#supportedMods"], [mod.name])}
     <div class="page-head"><h1>${escapeHTML(mod.name)}の日本語化</h1><p class="lede">jtransを一緒に入れると、${escapeHTML(mod.name)}の表示が日本語になります。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
     ${samplesHTML}
-    <section class="panel"><div class="section-head"><h2>対応環境</h2>${mod.addedIn ? `<p>jtrans v${escapeHTML(mod.addedIn)}で追加</p>` : ""}</div><table class="support"><thead><tr><th>バージョン</th><th>MODローダー</th><th>翻訳方式</th><th>翻訳項目</th></tr></thead><tbody>${supportRows}</tbody></table>${disableNs ? `<details><summary>このMODだけ翻訳を止める</summary><p><code>config/jtrans/translation-control.properties</code> に次の1行を書いて、Minecraftを再起動します。</p><pre><code>disabledMods=${escapeHTML(disableNs)}</code></pre></details>` : ""}</section>
+    <section class="panel"><div class="section-head"><h2>対応環境</h2>${mod.addedIn ? `<p>jtrans v${escapeHTML(mod.addedIn)}で追加</p>` : ""}</div><table class="support"><thead><tr><th>バージョン</th><th>MODローダー</th><th>翻訳方式</th><th>翻訳項目</th></tr></thead><tbody>${supportRows}</tbody></table>${disableNs ? `<details><summary>このMODだけ翻訳を止める</summary>${disableSteps(mod.name)}<p>設定ファイルで止める場合は、<code>config/jtrans/translation-control.properties</code> に <code>disabledMods=${escapeHTML(disableNs)}</code> と書きます。</p></details>` : ""}</section>
     ${source.length ? `<section class="panel"><div class="section-head"><h2>配布元</h2></div><div class="sources">${source.map((entry) => `<a class="button" href="${escapeURL(entry.href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(entry.label)}</a>`).join("")}</div></section>` : ""}
     ${notes.length ? `<section class="panel"><div class="section-head"><h2>対応メモ</h2></div><ul class="notes">${notes.map((note) => `<li>${escapeHTML(note)}</li>`).join("")}</ul></section>` : ""}
     ${related.length ? `<section class="panel"><div class="section-head"><h2>関連する対応MOD</h2></div>${linkRows(related.map((entry) => [entry.name, `/mods/${encodeURIComponent(entry.id)}/`]))}</section>` : ""}`;
@@ -941,6 +938,12 @@ function renderModpackIndex(payload) {
   });
 }
 
+// jtransの設定画面で、MODごとに翻訳を止める手順。画面の文言は jar の com.jtrans.control.NativeGui に合わせる
+function disableSteps(name = "") {
+  const search = name ? `「${escapeHTML(name)}」と入力し` : "止めたいMODの名前を入力し";
+  return `<ol class="steps"><li><span>Minecraftの「設定」を開き、「All Japanese Translate」を押します。</span></li><li><span>「MOD名・IDで検索」に${search}、右の「ON」を押して「OFF」にします。</span></li><li><span>「保存」を押し、Minecraftを再起動します。</span></li></ol>`;
+}
+
 function renderTroubleshootPage(payload) {
   const canonical = "https://jtrans.aoiserver.com/guide/troubleshooting/";
   const versions = (payload.versions || []).map((v) => v.label).filter(Boolean);
@@ -953,7 +956,7 @@ function renderTroubleshootPage(payload) {
     <section class="panel"><div class="section-head"><h2>1. ゲームの言語を日本語にする</h2></div><p>jtransの翻訳は、Minecraftの言語が「日本語」のときに使われます。タイトル画面の「設定」→「言語」で日本語を選んでください。</p></section>
     <section class="panel"><div class="section-head"><h2>2. 遊んでいる環境に対応しているか</h2></div><p>jtransは1つのjarで、Minecraft ${escapeHTML(versions.join(" / "))}、${escapeHTML(loaders.join(" / "))}に対応しています（使えるMODローダーはバージョンによって違います）。また、どのMODをどこまで訳しているかはバージョンごとに違います。<a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）で、遊んでいるMODとバージョンの組み合わせを確かめてください。</p></section>
     <section class="panel"><div class="section-head"><h2>3. 一部だけ英語が残る</h2></div><p>MODの作りによっては、言語ファイルを使わずにプログラムへ直接書かれた文章（ハードコード）や、その場で組み立てられる表示があります。ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。MODが更新されて文章が変わった場合も、次のjtransの更新までは英語に戻ることがあります。</p>${untranslated.length ? `<p>次のものは、意図して英語のままにしています。</p><ul class="notes">${untranslated.map((n) => `<li>${escapeHTML(normalizeJtransBrand(n))}</li>`).join("")}</ul>` : ""}</section>
-    <section class="panel"><div class="section-head"><h2>4. 特定のMODだけ翻訳を止めたい</h2></div><p>一度Minecraftを起動すると、<code>config/jtrans/translation-control.properties</code> が作られます。<code>disabledMods=</code> の後ろに、止めたいMODのIDかnamespaceをカンマ区切りで書き、Minecraftを再起動してください。jtransの翻訳だけが止まり、MOD本来の表示に戻ります。</p><pre><code>disabledMods=cataclysm,obscure_api</code></pre><p>書く内容は、各MODのページの「このMODだけ翻訳を止める」に載っています。</p></section>
+    <section class="panel"><div class="section-head"><h2>4. 特定のMODだけ翻訳を止めたい</h2></div><p>ゲーム内の設定画面から、MODごとに止められます。jtransの翻訳だけが止まり、MOD本来の表示に戻ります。</p>${disableSteps()}<details><summary>設定ファイルで止める</summary><p><code>config/jtrans/translation-control.properties</code> の <code>disabledMods=</code> の後ろに、MODのIDをカンマ区切りで書き、Minecraftを再起動します。このファイルは、jtransを入れて一度起動すると作られます。</p><pre><code>disabledMods=cataclysm,obscure_api</code></pre></details></section>
     <section class="panel"><div class="section-head"><h2>5. MODパックのクエストが英語のまま</h2></div><p>クエスト文や独自の画面の翻訳は、jtransが対応しているMODパックだけです。<a href="/modpacks/">対応MODパックの一覧</a>で、パックの名前と版を確かめてください。一覧にないパックでも、同梱されたMODの表示はjtransの対応範囲で日本語になります。</p></section>
     <section class="panel"><div class="section-head"><h2>6. 誤訳・未翻訳を報告する</h2></div><p>直してほしい訳や、対応してほしいMODは、CurseForgeのコメント欄へお願いします。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。</p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く</a></section>
 `;
@@ -1030,7 +1033,7 @@ function renderShell({ title, description, canonical, body, jsonLd = null, robot
   return `<!doctype html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHTML(title)}</title><meta name="description" content="${escapeHTML(description)}"><meta name="robots" content="${escapeHTML(robots)}">${canonical ? `<link rel="canonical" href="${escapeURL(canonical)}">` : ""}
-<meta name="theme-color" content="#ffffff"><meta property="og:type" content="website"><meta property="og:site_name" content="All Japanese Translate"><meta property="og:title" content="${escapeHTML(title)}"><meta property="og:description" content="${escapeHTML(description)}">${canonical ? `<meta property="og:url" content="${escapeURL(canonical)}">` : ""}<meta property="og:image" content="https://jtrans.aoiserver.com/og-image-4.png"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHTML(title)}"><meta name="twitter:description" content="${escapeHTML(description)}"><meta name="twitter:image" content="https://jtrans.aoiserver.com/og-image-4.png">
+<meta name="theme-color" content="#ffffff"><meta property="og:type" content="website"><meta property="og:site_name" content="All Japanese Translate"><meta property="og:title" content="${escapeHTML(title)}"><meta property="og:description" content="${escapeHTML(description)}">${canonical ? `<meta property="og:url" content="${escapeURL(canonical)}">` : ""}<meta property="og:image" content="https://jtrans.aoiserver.com/og-image-5.png"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHTML(title)}"><meta name="twitter:description" content="${escapeHTML(description)}"><meta name="twitter:image" content="https://jtrans.aoiserver.com/og-image-5.png">
 <link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">${structured}
 ${FONT_LINKS}<link rel="stylesheet" href="${ASSETS.base}"><link rel="stylesheet" href="${ASSETS.pages}"></head><body><a class="skip" href="#main">本文へ</a>${siteHeader(true)}<main class="wrap" id="main" tabindex="-1">${body}</main>${siteFooter()}</body></html>`;
 }
@@ -1119,7 +1122,7 @@ export function buildModIndex(payload) {
   const versions = payload.versions;
   const codes = Object.keys(payload.loaders);
   if (codes.length > 4) throw new Error("mods.json: MODローダーが5つ以上あるので1桁で表せません");
-  const mods = homeOrder(payload.mods, versions).map((mod) => {
+  const mods = payload.mods.filter((mod) => mod?.id && mod?.name).sort(byName).map((mod) => {
     const support = versions.map((version) => codes.reduce((bits, code, i) => bits | ((mod[version.key] || []).includes(code) ? 1 << i : 0), 0).toString(16)).join("");
     const words = [...asList(mod.aliases), ...asList(mod.namespaces), ...Object.values(mod.namespacesByVersion || {}).flat()];
     const extra = [...new Set(words)].filter((word) => word && word !== mod.id).join(" ");
@@ -1133,11 +1136,19 @@ let HERO = null;
 export function setHeroPhrases(phrases) {
   HERO = phrases;
 }
-function heroField() {
-  const layer = (cls, cell) => HERO.rows.map((row) => `<div class="line" style="margin-left:${row.offset}em">${row.items.map((item) => `<span style="width:${item.width}em">${cell(item)}</span>`).join("")}</div>`).join("");
-  const en = layer("en", (item) => escapeHTML(item.en));
-  const ja = layer("ja", (item) => `<i style="font-size:${item.size}em;letter-spacing:${item.track}em;--s:${item.size}">${escapeHTML(item.ja)}</i>`);
-  return `<div class="en">${en}</div><div class="ja"><div style="opacity:0">${ja}</div></div>`;
+// 冒頭に並べる原文と訳。どちらの層にも両方の文を置き、同じ位置に重なるようにする
+function heroField(mods) {
+  const names = new Map(mods.map((mod) => [mod.id, mod.name]));
+  const cell = (item) => {
+    if (!names.has(item.mod)) throw new Error(`hero-phrases.json のMODがありません: ${item.mod}`);
+    return `<span data-mod="${escapeHTML(names.get(item.mod))}"${item.tour ? ` data-tour="${item.tour}"` : ""}><b>${escapeHTML(item.en)}</b><i>${escapeHTML(item.ja)}</i></span>`;
+  };
+  const lines = HERO.rows.map((row) => `<div class="line" style="--o:${row.offset}em">${row.items.map(cell).join("")}</div>`).join("");
+  return `<div class="en">${lines}</div><div class="ja"><div style="opacity:0">${lines.replace(/ data-(mod|tour)="[^"]*"/g, "")}</div></div>`;
+}
+function heroPair(mods) {
+  const first = HERO.rows.flatMap((row) => row.items).find((item) => item.tour === 1);
+  return `<span>${escapeHTML(first.en)}</span><b>${escapeHTML(first.ja)}</b><i>${escapeHTML(mods.find((mod) => mod.id === first.mod).name)}</i>`;
 }
 
 const HOME_ROWS = 50;
@@ -1145,14 +1156,15 @@ function renderHomeHTML(payload, derived, template) {
   const versions = payload.versions;
   // 最初に選んでおくのは、対応MODがいちばん多いバージョン
   const current = versions.reduce((best, version) => derived.modsByVersion.get(version.key).length > derived.modsByVersion.get(best.key).length ? version : best);
-  const ordered = homeOrder(payload.mods, versions);
+  const ordered = payload.mods.filter((mod) => mod?.id && mod?.name).sort(byName);
   const rows = ordered.filter((mod) => mod[current.key]?.length).slice(0, HOME_ROWS);
   const supported = derived.supportedLoadersByVersion.get(current.key);
   const all = `<a class="ver" href="/#supportedMods"><b>すべて</b>${formatInteger(ordered.length)} MOD</a>`;
   const parts = {
     FONTS: FONT_LINKS,
     HEADER: siteHeader(false),
-    PHRASES: heroField(),
+    PHRASES: heroField(payload.mods),
+    PAIR: heroPair(payload.mods),
     VERSIONS: all + versionLinks(payload, derived, current.key),
     LOADERS: `<button class="tab" type="button" aria-pressed="true">すべて</button>${Object.entries(payload.loaders).map(([code, loader]) => `<button class="tab" type="button" aria-pressed="false" data-loader="${escapeHTML(loader.label)}"${supported.has(code) ? "" : " disabled"}>${escapeHTML(loader.label)}</button>`).join("")}`,
     ROWS: rows.map((mod) => `<li><a class="row" href="/mods/${encodeURIComponent(mod.id)}/"><b>${escapeHTML(mod.name)}</b><span>${escapeHTML(mod[current.key].map((code) => payload.loaders[code]?.label || code).join("、"))}</span></a></li>`).join(""),

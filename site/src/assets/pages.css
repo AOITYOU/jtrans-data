@@ -92,6 +92,8 @@ details > :last-child { margin-bottom: 20px; }
   line-height: 1.6;
   counter-increment: step;
 }
+p + .steps { margin-top: 28px; }
+.steps + p { margin-top: 12px; }
 .steps li:first-child { padding-top: 0; border-top: 0; }
 .steps li::before { content: counter(step); font-size: 48px; font-weight: 300; line-height: 1.2; }
 .compare + .compare { margin-top: 48px; }

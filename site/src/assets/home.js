@@ -61,14 +61,10 @@
     const word = key(state.q);
     let found = data.mods;
     if (word) {
-      const rank = (mod) => {
-        const name = key(mod[0].replace(/^the /i, ""));
-        return name === word ? 0 : name.startsWith(word) ? 1 : name.includes(word) ? 2 : 3;
-      };
-      found = found.filter((mod) => mod.key.includes(word))
-        .map((mod) => [rank(mod), mod])
-        .sort((a, b) => a[0] - b[0] || a[1][0].length - b[1][0].length)
-        .map((pair) => pair[1]);
+      // 名前順のまま。検索した言葉と同じ名前のMODだけ先頭に置く
+      const same = (mod) => key(mod[0]) === word;
+      found = found.filter((mod) => mod.key.includes(word));
+      found = [...found.filter(same), ...found.filter((mod) => !same(mod))];
     }
     const hit = found.filter((mod) => has(mod, state.v, state.l));
     rows.replaceChildren(...hit.slice(0, state.n).map((mod) => row(mod, state.v, state.l)));
@@ -141,55 +137,143 @@
   /* ---------- 紋 ----------
      紋は画面に一つだけ。冒頭ではのぞき穴、スクロールすると選んだバージョンの印になる。
      冒頭での大きさは field の文字の大きさ（em）で決める。 */
-  const field = $("field"), ja = field.querySelector(".ja"), jaText = ja.firstElementChild, all = $("all");
+  const field = $("field"), ja = field.querySelector(".ja"), jaText = ja.firstElementChild, all = $("all"), pair = $("pair");
   const mon = $("mon"), lens = mon.querySelector("g"), disc = mon.querySelector(".disc"), ring = mon.querySelector(".ring"), petal = mon.querySelector(".petal");
   const wide = matchMedia("(min-width: 900px)"), still = matchMedia("(prefers-reduced-motion: reduce)");
-  const REST = 2.95, OPEN = 3.72;   // 輪の内側の半径。閉じたとき・開いたとき
-  const STOPS = [[0.69, 0.43], [0.3, 0.57], [0.62, 0.64], [0.24, 0.43]];   // 何もしないときに見せる場所
-  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-  const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+  const REST = 2.95, OPEN = 3.72;   // 輪の内側の半径（em）。閉じたとき・開いたとき
+  const STOPS = 5, BREAK = 4;       // 何もしないときに見せる文の数と、そのあと休む秒数
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const smooth = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
   const mix = (a, b, k) => a + (b - a) * k;
-  const near = (a, b, dt, speed) => (still.matches || Math.abs(a - b) < 1e-3 ? b : a + (b - a) * (1 - Math.exp(-dt * speed)));
 
-  let x = null, y = 0, open = 0, grow = 0, whole = false, over = false, px = 0, py = 0;
-  let idle = 0, rot = 0, rel = null, start = null, last = 0, raf = 0;
+  // 速さを保ったまま目標へ寄せる。time はおおよその所要時間（秒）。動き出しも止まり際も急に変わらない
+  const spring = (v = 0) => ({ v, d: 0 });
+  const pull = (s, to, time, dt) => {
+    if (still.matches || (Math.abs(s.v - to) < 1e-3 && Math.abs(s.d) < 1e-3)) {
+      s.v = to;
+      s.d = 0;
+      return to;
+    }
+    const w = 2 / time, gap = s.v - to, t = (s.d + w * gap) * dt, e = Math.exp(-w * dt);
+    s.d = (s.d - w * t) * e;
+    s.v = to + (gap + t) * e;
+    return s.v;
+  };
+
+  /* 文の位置（field の左上が基準） */
+  let em = 0, W = 0, H = 0, words = [], tour = [], shown = null;
+  const measure = () => {
+    const box = field.getBoundingClientRect();
+    em = parseFloat(getComputedStyle(field).fontSize);
+    W = box.width;
+    H = box.height;
+    words = [...field.querySelectorAll(".en span")].map((node) => {
+      const area = node.getBoundingClientRect(), text = node.lastElementChild;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return {
+        node, left: area.left - box.left, right: area.right - box.left, y: (area.top + area.bottom) / 2 - box.top,
+        long: range.getBoundingClientRect().width, order: Number(node.dataset.tour || 0),
+      };
+    });
+    tour = words.filter((word) => word.order && word.left > -0.1 * em && word.left + word.long < W)
+      .sort((a, b) => a.order - b.order).slice(0, STOPS);
+    if (!shown) caption(tour[0]);
+  };
+  const wordAt = (cx, cy) => {
+    const line = Math.min(...words.map((word) => Math.abs(word.y - cy)));
+    const off = (word) => Math.max(word.left - cx, cx - word.right, 0);
+    return words.filter((word) => Math.abs(word.y - cy) < line + 1).reduce((best, word) => (off(word) < off(best) ? word : best));
+  };
+  const caption = (word) => {
+    if (!word || word === shown) return;
+    shown = word;
+    const [en, text, name] = pair.children;
+    en.textContent = word.node.firstElementChild.textContent;
+    text.textContent = word.node.lastElementChild.textContent;
+    name.textContent = word.node.dataset.mod;
+  };
+  // 訳の端から端までを、輪の中に収めながら読む
+  const readFrom = (word) => word.left + Math.min(2.4 * em, word.long / 2);
+  const readTo = (word) => word.left + Math.max(word.long - 2.4 * em, word.long / 2);
+
+  const x = spring(), y = spring(), open = spring(), grow = spring(), rel = spring(), rot = spring(), pass = spring();
+  let ready = false, whole = false, over = false, mouse = [0, 0], follow = 0;
+  let wait = 0, stop = 0, held = 0, start = null, last = 0, raf = 0;
 
   const frame = (now) => {
     raf = 0;
     if (start === null) start = last = now;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    const box = field.getBoundingClientRect(), em = parseFloat(getComputedStyle(field).fontSize);
-    const W = box.width, H = box.height;
-    const p = wide.matches ? smooth(scrollY / (H * 0.78)) : 0;
-    const home = [wide.matches ? 0.7 : 0.6, 0.5];
-    if (!over && now - start > 1600) idle += dt;
-    if (x === null) [x, y] = [home[0] * W, home[1] * H];
+    if (!em) measure();
+    const box = field.getBoundingClientRect();
+    // ホイールの段差が出ないよう、スクロールの進み具合もなめらかに追う
+    const goal = wide.matches ? smooth(scrollY / (H * 0.78)) : 0;
+    if (!ready) Object.assign(pass, { v: goal, d: 0 });
+    const p = clamp(pull(pass, goal, 0.2, dt));
+    const home = [(wide.matches ? 0.7 : 0.6) * W, 0.5 * H];
+    if (!ready) {
+      [x.v, y.v] = home;
+      ready = true;
+    }
 
     // 行き先
-    let tx = home[0] * W, ty = home[1] * H, to = 0;
-    if (over || whole) [tx, ty, to] = over ? [px, py, 1] : [x, y, 1];
-    else if (still.matches) [tx, ty, to] = [STOPS[0][0] * W, STOPS[0][1] * H, 1];
-    else if (idle > 0.2) {
-      const stop = STOPS[Math.floor((idle - 0.2) / 3.6) % 6];
-      if (stop) [tx, ty, to] = [stop[0] * W, stop[1] * H, 1];
+    let tx = home[0], ty = home[1], to = 0, time = 0.75;
+    if (over) {
+      // 追い始めはゆっくり寄り、追いついたら遅れずについていく
+      follow = Math.min(1, follow + dt / 0.45);
+      [tx, ty, to, time] = [mouse[0] - box.left, mouse[1] - box.top, 1, mix(0.32, 0.05, smooth(follow))];
+      if (open.v > 0.3) caption(wordAt(tx, ty));
+    } else {
+      follow = 0;
+      if (whole) [tx, ty, to] = [x.v, y.v, 1];
+      else if (tour.length && (still.matches || wait > 1.4) && p < 0.05) {
+        const word = tour[stop];
+        if (still.matches) {
+          [tx, ty, to] = [readFrom(word), word.y, 1];
+          caption(word);
+        } else if (word) {
+          const near = Math.hypot(x.v - readFrom(word), y.v - word.y) < 0.7 * em || held > 0;
+          if (near) {
+            held += dt;
+            caption(word);
+          }
+          const from = readFrom(word), length = readTo(word) - from, sweep = length / (3.4 * em);
+          tx = from + length * smooth((held - 0.9) / Math.max(sweep, 0.01));
+          [ty, to] = [word.y, 1];
+          if (held > 0.9 + sweep + 1.3) {
+            held = 0;
+            stop += 1;
+          }
+        } else {
+          held += dt;
+          if (held > BREAK) held = stop = 0;
+        }
+      } else wait += dt;
     }
+    if (grow.v > 0.02) to = 1;   // 輪が大きいうちは紋を閉じない
     to *= clamp(1 - p * 3);
-    x = near(x, tx, dt, over ? 16 : 2.6);
-    y = near(y, ty, dt, over ? 16 : 2.6);
-    open = near(open, to, dt, p > 0 ? 14 : over ? 9 : 3.2);
-    grow = near(grow, whole ? 1 : 0, dt, whole ? 3 : 6);
-    const done = grow > 0.985;   // 全体が日本語になった
+    pull(x, tx, time, dt);
+    pull(y, ty, time, dt);
+    pull(open, to, p > 0 ? 0.16 : over ? 0.3 : 0.6, dt);
+    pull(grow, whole ? 1 : 0, whole ? 0.75 : 0.5, dt);
+    const done = whole && grow.v > 0.995;   // 全体が日本語になった
+    field.classList.toggle("whole", done);
 
-    let r = mix(REST, OPEN, open) * em + (done ? 0 : grow * grow * W * 1.2);
-    let w = mix(REST * em * 0.217, Math.max(4, OPEN * em * 0.03), open);
-    let cx = box.left + x, cy = box.top + y, alpha = done ? 0 : 1;
+    // 全体を開くときは、いちばん遠い角まで届く大きさにする
+    const far = Math.hypot(Math.max(x.v, W - x.v), Math.max(y.v, H - y.v)) * 1.04;
+    const opened = Math.max(clamp(open.v), smooth(grow.v * 6)), size = mix(REST, OPEN, opened) * em;
+    let r = mix(size, far, clamp(grow.v));
+    let w = mix(REST * em * 0.217, Math.max(4, OPEN * em * 0.03), opened);
+    let cx = box.left + x.v, cy = box.top + y.v, alpha = done ? 0 : 1;
     if (wide.matches) {
       const column = vers[0].getBoundingClientRect(), target = vers[state.v + 1].getBoundingClientRect().top - column.top;
-      rel = rel === null || p < 1 ? target : near(rel, target, dt, 12);
-      rot = near(rot, turn, dt, 9);
+      if (p < 1) Object.assign(rel, { v: target, d: 0 });
+      else pull(rel, target, 0.22, dt);
+      pull(rot, turn, 0.3, dt);
       cx = mix(cx, column.left + 20, smooth(p * 1.9));
-      cy = mix(cy, column.top + rel + column.height / 2, p);
+      cy = mix(cy, column.top + rel.v + column.height / 2, p);
       w = mix(w / r, 0.217, p);
       r *= Math.pow(16.4 / r, p);
       w *= r;
@@ -197,35 +281,43 @@
     }
 
     ja.style.clipPath = done ? "none" : `circle(${(r + w / 2).toFixed(1)}px at ${(cx - box.left).toFixed(1)}px ${(cy - box.top).toFixed(1)}px)`;
-    jaText.style.opacity = done ? 1 : (clamp((open - 0.15) / 0.6) * clamp(1 - p * 8)).toFixed(3);
-    const o = done ? (p > 0.5 ? 0 : 1) : open;
+    jaText.style.opacity = done ? 1 : (clamp((opened - 0.15) / 0.6) * clamp(1 - p * 8)).toFixed(3);
+    const o = done ? (p > 0.5 ? 0 : 1) : opened;
     disc.setAttribute("r", r.toFixed(1));
     disc.setAttribute("opacity", clamp(1 - o * 4).toFixed(3));
     ring.setAttribute("r", (r + w / 2).toFixed(2));
     ring.setAttribute("stroke-width", w.toFixed(2));
-    petal.setAttribute("transform", `rotate(${(o * 120 + rot).toFixed(1)}) scale(${((r / 474) * Math.max(0, 1 - o * 1.12)).toFixed(5)})`);
+    petal.setAttribute("transform", `rotate(${(o * 120 + rot.v).toFixed(1)}) scale(${((Math.min(r, size) / 474) * Math.max(0, 1 - o * 1.12)).toFixed(5)})`);
     petal.style.visibility = o > 0.88 ? "hidden" : "visible";
     lens.setAttribute("transform", `translate(${cx.toFixed(1)} ${cy.toFixed(1)})`);
     lens.setAttribute("opacity", alpha.toFixed(3));
+    // 下の見出しに輪が重ならないよう、冒頭の下端で切る。印へ移り始めたら切るのをやめる
+    const cut = (innerHeight - box.bottom) * (1 - smooth(p * 8));
+    mon.style.clipPath = cut > 0.5 ? `inset(0 0 ${cut.toFixed(1)}px 0)` : "none";
     mon.style.visibility = "visible";
 
     // 冒頭が見えている間と、印が動いている間だけ描く
-    const shown = box.bottom > 0 && p < 1 && (!still.matches || over || whole);
-    if (shown || Math.abs(rot - turn) > 0.05 || Math.abs(open - to) > 0.002) wake();
+    const seen = box.bottom > 0 && p < 1 && (!still.matches || over || whole) && !(done && !over && open.v > 0.999);
+    if (seen || [rot, rel, open, grow, pass].some((s) => Math.abs(s.d) > 0.01)) wake();
   };
-  function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+  function wake() {
+    if (raf) return;
+    raf = requestAnimationFrame((now) => {
+      if (now - last > 200) last = now - 16;   // 止まっていた間の時間は進めない
+      frame(now);
+    });
+  }
 
   const move = (event) => {
-    const box = field.getBoundingClientRect();
-    px = event.clientX - box.left;
-    py = event.clientY - box.top;
+    mouse = [event.clientX, event.clientY];
     over = true;
-    idle = 0;
+    wait = held = stop = 0;
+    clearTimeout(release);
     wake();
   };
   const leave = () => {
     over = false;
-    idle = 0;
+    wait = held = stop = 0;
     wake();
   };
   const toggle = () => {
@@ -234,17 +326,33 @@
     all.textContent = whole ? "英語に戻す" : "すべて日本語にする";
     wake();
   };
+  // マウスは乗せるとのぞき、クリックで全体を切り替える。指は触れた文をのぞき、離しても少しの間そこに残す
+  let release = 0, finger = false;
   field.addEventListener("pointermove", move);
-  field.addEventListener("pointerdown", move);
-  field.addEventListener("pointerleave", leave);
-  field.addEventListener("pointercancel", leave);
-  field.addEventListener("click", toggle);
-  all.addEventListener("click", toggle);
-  addEventListener("scroll", wake, { passive: true });
-  addEventListener("resize", () => {
-    x = null;
-    wake();
+  field.addEventListener("pointerdown", (event) => {
+    finger = event.pointerType === "touch";
+    move(event);
   });
-  document.fonts?.ready.then(wake);
+  const lift = () => {
+    clearTimeout(release);
+    if (finger) release = setTimeout(leave, 4000);
+    else leave();
+  };
+  field.addEventListener("pointerleave", lift);
+  field.addEventListener("pointercancel", lift);
+  field.addEventListener("click", () => { if (!finger) toggle(); });
+  all.addEventListener("click", toggle);
+  addEventListener("scroll", () => {
+    if (finger) leave();
+    wake();
+  }, { passive: true });
+  const again = () => {
+    em = 0;
+    shown = null;
+    if (!over) ready = false;
+    wake();
+  };
+  addEventListener("resize", again);
+  document.fonts?.ready.then(again);
   wake();
 })();

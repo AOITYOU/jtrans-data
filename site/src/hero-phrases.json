@@ -1,236 +1,52 @@
 {
- "gap": 1.2,
  "rows": [
-  {
-   "offset": -2,
-   "items": [
-    {
-     "en": "The Blessing Eternal",
-     "ja": "永遠の祝福",
-     "width": 8.563,
-     "size": 1.0,
-     "track": 0.14
-    },
-    {
-     "en": "Librarian Trading Contract",
-     "ja": "司書の取引契約書",
-     "width": 11.237,
-     "size": 1.0,
-     "track": 0.14
-    },
-    {
-     "en": "Getting Started",
-     "ja": "冒険のはじめ方",
-     "width": 6.45,
-     "size": 0.999,
-     "track": 0.0
-    },
-    {
-     "en": "Florist Trading Contract",
-     "ja": "花屋の取引契約書",
-     "width": 10.175,
-     "size": 1.0,
-     "track": 0.14
-    }
-   ]
-  },
-  {
-   "offset": -0.67,
-   "items": [
-    {
-     "en": "Clean Platinum Slurry",
-     "ja": "洗浄済みの白金スラリー",
-     "width": 9.126,
-     "size": 0.879,
-     "track": 0.0
-    },
-    {
-     "en": "Drop the weapon and kneel down!",
-     "ja": "武器を捨てて膝をつけ！",
-     "width": 14.61,
-     "size": 1.0,
-     "track": 0.14
-    },
-    {
-     "en": "Five times over",
-     "ja": "この工程を五回繰り返す",
-     "width": 6.468,
-     "size": 0.637,
-     "track": 0.0
-    },
-    {
-     "en": "Obtain Valkyrie Tools",
-     "ja": "ヴァルキリーの道具を手に入れる",
-     "width": 9.172,
-     "size": 0.647,
-     "track": 0.0
-    }
-   ]
-  },
-  {
-   "offset": -3.5,
-   "items": [
-    {
-     "en": "Located in the Yeti Cave",
-     "ja": "イエティの洞窟にいます",
-     "width": 10.289,
-     "size": 0.984,
-     "track": 0.0
-    },
-    {
-     "en": "Obtain a Nether Dragon Egg",
-     "ja": "ネザードラゴンの卵を手に入れる",
-     "width": 11.879,
-     "size": 0.828,
-     "track": 0.0
-    },
-    {
-     "en": "Red Titan Gateways!",
-     "ja": "赤色のタイタンゲートウェイ！",
-     "width": 8.703,
-     "size": 0.66,
-     "track": 0.0
-    },
-    {
-     "en": "This mod has a villager.",
-     "ja": "このMODには、村人の職業もあります。",
-     "width": 9.912,
-     "size": 0.55,
-     "track": 0.0
-    }
-   ]
-  },
-  {
-   "offset": -0.33,
-   "items": [
-    {
-     "en": "The Hand that Shatters Miracles",
-     "ja": "奇跡を砕く手",
-     "width": 13.629,
-     "size": 1.0,
-     "track": 0.14
-    },
-    {
-     "en": "The Triad Mantle",
-     "ja": "三重の外套",
-     "width": 7.236,
-     "size": 1.0,
-     "track": 0.14
-    },
-    {
-     "en": "Kill a Ignited Revenant",
-     "ja": "イグナイテッドレヴナントを倒す",
-     "width": 9.302,
-     "size": 0.656,
-     "track": 0.0
-    },
-    {
-     "en": "Press B to open your Backpack",
-     "ja": "Bキーでバックパックを開きます",
-     "width": 13.255,
-     "size": 0.92,
-     "track": 0.0
-    }
-   ]
-  },
-  {
-   "offset": -2.5,
-   "items": [
-    {
-     "en": "Beekeeper Trading Contract",
-     "ja": "養蜂家の取引契約書",
-     "width": 12.113,
-     "size": 1.0,
-     "track": 0.14
-    },
-    {
-     "en": "Collect Eternal Crystals",
-     "ja": "永遠のクリスタルを集める",
-     "width": 10.091,
-     "size": 0.886,
-     "track": 0.0
-    },
-    {
-     "en": "Green Normal Gateways!",
-     "ja": "緑色の通常ゲートウェイ！",
-     "width": 10.701,
-     "size": 0.937,
-     "track": 0.0
-    },
-    {
-     "en": "Press U to Create a New Waypoint",
-     "ja": "Uキーでウェイポイントを新規作成できます",
-     "width": 14.703,
-     "size": 0.762,
-     "track": 0.0
-    }
-   ]
-  },
-  {
-   "offset": -1.17,
-   "items": [
-    {
-     "en": "Found in Jungle Temples",
-     "ja": "ジャングルの寺院で見つかります",
-     "width": 10.625,
-     "size": 0.744,
-     "track": 0.0
-    },
-    {
-     "en": "Engineer Trading Contract",
-     "ja": "技師の取引契約書",
-     "width": 11.195,
-     "size": 1.0,
-     "track": 0.14
-    },
-    {
-     "en": "It will be loaded in due time",
-     "ja": "読み込みが終わるまでお待ちください",
-     "width": 11.596,
-     "size": 0.714,
-     "track": 0.0
-    },
-    {
-     "en": "Join us on Discord!",
-     "ja": "Discordに参加！",
-     "width": 8.077,
-     "size": 0.783,
-     "track": 0.0
-    }
-   ]
-  },
-  {
-   "offset": -3.17,
-   "items": [
-    {
-     "en": "Molten Shibuichi Bucket",
-     "ja": "溶融四分一入りバケツ",
-     "width": 10.104,
-     "size": 1.0,
-     "track": 0.01
-    },
-    {
-     "en": "Craft a Diamond Magnum Torch",
-     "ja": "ダイヤモンドマグナムトーチを作る",
-     "width": 13.67,
-     "size": 0.888,
-     "track": 0.0
-    },
-    {
-     "en": "Press M to open the World Map",
-     "ja": "Mキーでワールドマップを開きます",
-     "width": 13.531,
-     "size": 0.879,
-     "track": 0.0
-    },
-    {
-     "en": "Player model preview failed",
-     "ja": "プレイヤーモデルのプレビューに失敗しました",
-     "width": 11.849,
-     "size": 0.59,
-     "track": 0.0
-    }
-   ]
-  }
+  { "offset": -3, "items": [
+   {"en": "Mellifluous Hunger", "ja": "甘美なる飢え", "mod": "witchery"},
+   {"en": "An inch of time is worth an inch of gold", "ja": "一寸の光陰軽んずべからず", "mod": "moonstone", "tour": 2},
+   {"en": "Winter's Calling", "ja": "冬の呼び声", "mod": "natures-aura"},
+   {"en": "Which thread will weave your fate?", "ja": "どの糸があなたの運命を織る？", "mod": "amethyst-imbuement"}
+  ] },
+  { "offset": -1, "items": [
+   {"en": "Better Safe than Sorry", "ja": "備えあれば憂いなし", "mod": "spectrum", "tour": 6},
+   {"en": "CHOO CHOO!", "ja": "汽笛一声！", "mod": "immersive-engineering", "tour": 3},
+   {"en": "Not today, old friend", "ja": "今日は勘弁だ、旧友よ", "mod": "spectrum"},
+   {"en": "Ritual of Eventide", "ja": "宵闇の儀式", "mod": "mana-and-artifice"},
+   {"en": "Weave your life into miracles", "ja": "命を奇跡へと織り上げよ", "mod": "malum"}
+  ] },
+  { "offset": -4, "items": [
+   {"en": "Unfathomable love", "ja": "計り知れぬ愛", "mod": "malum", "tour": 8},
+   {"en": "Pride comes before a fall.", "ja": "驕れる者は久しからず。", "mod": "spectrum", "tour": 1},
+   {"en": "Starry Night", "ja": "星月夜", "mod": "caverns-and-chasms"},
+   {"en": "The abyss returns even the boldest gaze.", "ja": "深淵は最も大胆な視線さえ見返す。", "mod": "enigmaticlegacyplus"},
+   {"en": "Misty Step", "ja": "霧渡り", "mod": "simplymore"}
+  ] },
+  { "offset": -0.5, "items": [
+   {"en": "Not FDA Approved", "ja": "食品衛生法違反", "mod": "ad-astra", "tour": 4},
+   {"en": "I was the Sun, Once", "ja": "かつて私は太陽だった", "mod": "spectrum"},
+   {"en": "Destroy All Monsters", "ja": "怪獣総進撃", "mod": "alexs-caves"},
+   {"en": "You can not rest, HE is close...", "ja": "やつが近い。眠れない…", "mod": "the-one-who-watches"},
+   {"en": "Shelf Life", "ja": "賞味期限", "mod": "alexs-caves"}
+  ] },
+  { "offset": -2, "items": [
+   {"en": "In Stunning Technicolor!", "ja": "鮮烈な総天然色！", "mod": "rats"},
+   {"en": "No sign of morning coming", "ja": "朝の訪れる気配なく", "mod": "malum"},
+   {"en": "Just Desserts", "ja": "自業自得", "mod": "confluence"},
+   {"en": "As Above, So Below", "ja": "上の如く、下も然り", "mod": "unusual-end"},
+   {"en": "Torn from cold, dead Hands", "ja": "冷たい亡骸の手から奪って", "mod": "spectrum"}
+  ] },
+  { "offset": -3.5, "items": [
+   {"en": "Time is money", "ja": "時は金なり", "mod": "witchery"},
+   {"en": "I'm only loved by the sea.", "ja": "海にしか愛されない。", "mod": "nameless-trinkets"},
+   {"en": "Fire Hazard", "ja": "火気厳禁", "mod": "simply-swords"},
+   {"en": "One more can't hurt, right?", "ja": "もう一回くらい平気でしょ？", "mod": "spectrum"},
+   {"en": "Contained Nebula", "ja": "封じられし星雲", "mod": "mariums-soulslike-weaponry"}
+  ] },
+  { "offset": -1, "items": [
+   {"en": "Timeworn Visage", "ja": "古びし面影", "mod": "apotheosis", "tour": 7},
+   {"en": "Unintended Use, Warranty Void", "ja": "想定外の用途につき保証対象外", "mod": "tetra", "tour": 5},
+   {"en": "Alphabetical", "ja": "五十音順", "mod": "starcatcher"},
+   {"en": "Like Tears in the Rain", "ja": "雨の中の涙のように", "mod": "rats"},
+   {"en": "The Will of the Wisps", "ja": "鬼火の意志", "mod": "spectrum"}
+  ] }
  ]
 }

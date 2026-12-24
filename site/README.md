@@ -28,10 +28,10 @@
 | `src/assets/home.css` | トップページ |
 | `src/assets/pages.css` | MOD・バージョン別・MODパック・ガイド・404 |
 | `src/assets/home.js` | トップの検索・バージョン切り替え・一覧と、冒頭の紋の動き |
-| `src/hero-phrases.json` | トップの冒頭に並べる英語と訳。`scripts/hero-phrases.py` で作る |
+| `src/hero-phrases.json` | トップの冒頭に並べる原文・訳・MODのID（手で編集する）。jar の訳と一致する対だけを使い、長さが釣り合うものを選ぶ。`tour` は自動で見せる順番。替えたら `scripts/og-image.html` の文と画像も替える |
 | `scripts/wordmark.py` | ロゴタイプ（All Japanese Translate）をSVGに書き出す。サイトでは使っていない |
 | `static/jtrans-mon.svg` | 紋（ロゴ）の元データ。色は #C50413 |
-| `static/og-image-4.png` | SNS共有用の画像（1200×630）。元は `scripts/og-image.html` |
+| `static/og-image-5.png` | SNS共有用の画像（1200×630）。元は `scripts/og-image.html` |
 
 ### 見た目の決まり（2026-12-25 から）
 
@@ -86,8 +86,9 @@ python3 scripts/mod-samples/make_mod_samples.py path/to/jtrans-X.Y.Z.jar
 
 - `/guide/minecraft-mod-japanese/`：入れ方・前後比較・報告窓口・FAQ（`renderGuidePage`）
 - `/guide/troubleshooting/`：日本語にならないときの確認ポイント（`renderTroubleshootPage`）。
-  翻訳を止める設定（`config/jtrans/translation-control.properties` の `disabledMods=`）は jar が起動時に作る既定ファイルの内容に合わせている。
-  MODページの「対応環境」の下にも、そのMODの namespace を入れた `disabledMods=` の例を出している。
+  MODごとに翻訳を止める手順は、ゲーム内の設定画面（「設定」→「All Japanese Translate」）で案内する。
+  文言は jar の `com.jtrans.control.NativeGui` / `NativeWidgets` に合わせている（`disableSteps`。MODページと共通）。
+  設定ファイル（`config/jtrans/translation-control.properties` の `disabledMods=`）での止め方は補足として載せる。
 
 ## 手元で試す
 
