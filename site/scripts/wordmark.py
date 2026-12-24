@@ -1,12 +1,13 @@
-"""トップページのロゴタイプ（All Japanese Translate）を生成して src/index.html に書き込む。
+"""ロゴタイプ（All Japanese Translate）を生成してSVGファイルに書き出す。
+
+2026-12-25 の白地への作り直しから、サイトでは使っていない（画像などに使うとき用）。
 
 字形は円と直線だけで組む：x-height 100 / cap 140 / l 148 / 縦線 24・横線 21 / 丸い字は中心線の半径 40 の同じ円
 （上下に2はみ出させて、直線の字と同じ高さに見せる）。字間は左右の形（縦線・丸・斜め・張り出し）で決める。
 e・r・s・J の切り口は紋の構築線と同じ 30°・150° の軸に合わせる。
-構築線（円・縦の軸・30°の軸）は無限に伸ばし、紋の円の内側は ui.js がマスクで抜く。
+構築線（円・縦の軸・30°の軸）は無限に伸ばしてある。
 
-使い方: pip install shapely && python3 scripts/wordmark.py
-       （試し書き: python3 scripts/wordmark.py --preview /tmp/wm.svg）
+使い方: pip install shapely && python3 scripts/wordmark.py 出力先.svg [文字列 [id接頭辞]]
 """
 import math, json, sys
 from shapely.geometry import LineString, Polygon, box, Point
@@ -171,16 +172,10 @@ def make_svg(text, idp='wm'):
          f'<g class="wm-over wm-over-top" clip-path="url(#{idp}Inside)">{"".join(over)}</g></svg>')
     return svg
 
-import pathlib, re
-if len(sys.argv) > 2 and sys.argv[1] == "--preview":
-    # --preview 出力先 [文字列 id接頭辞]  （共有画像など別の場所用にも使う）
-    text = sys.argv[3] if len(sys.argv) > 3 else "All Japanese Translate"
-    idp = sys.argv[4] if len(sys.argv) > 4 else "wm"
-    pathlib.Path(sys.argv[2]).write_text(make_svg(text, idp), encoding="utf-8")
-    print("preview:", sys.argv[2]); raise SystemExit
-svg = make_svg("All Japanese Translate")
-html = pathlib.Path(__file__).resolve().parent.parent / "src" / "index.html"
-s = html.read_text(encoding="utf-8")
-a = s.index('<svg class="wordmark'); b = s.index("</svg>", a) + 6
-html.write_text(s[:a] + svg + s[b:], encoding="utf-8")
-print("wordmark:", len(svg), "bytes")
+import pathlib
+if len(sys.argv) < 2:
+    raise SystemExit("使い方: python3 scripts/wordmark.py 出力先.svg [文字列 [id接頭辞]]")
+text = sys.argv[2] if len(sys.argv) > 2 else "All Japanese Translate"
+idp = sys.argv[3] if len(sys.argv) > 3 else "wm"
+pathlib.Path(sys.argv[1]).write_text(make_svg(text, idp), encoding="utf-8")
+print("wordmark:", sys.argv[1])

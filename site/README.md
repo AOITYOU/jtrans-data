@@ -24,15 +24,25 @@
 
 | ファイル | 役割 |
 | --- | --- |
-| `src/assets/palette.css` | 色・書体・寸法の変数（設計書の表と同じ値） |
-| `src/assets/site.css` | トップページ |
-| `src/assets/seo-pages.css` | MOD・バージョン別・導入ガイド・404 |
-| `src/assets/app.js` | トップの検索・絞り込み・一覧 |
-| `src/assets/ui.js` | TOPボタン、タイトルの構築線の位置合わせなどの小さな補助 |
-| `scripts/wordmark.py` | トップのタイトル文字（ロゴタイプ）を円と直線から生成し、`src/index.html` に書き込む。要 `pip install shapely` |
+| `src/assets/base.css` | 色・書体・寸法の変数と、全ページ共通の部品（上部・下部・一覧・バージョンの数字） |
+| `src/assets/home.css` | トップページ |
+| `src/assets/pages.css` | MOD・バージョン別・MODパック・ガイド・404 |
+| `src/assets/home.js` | トップの検索・バージョン切り替え・一覧と、冒頭の紋の動き |
+| `src/hero-phrases.json` | トップの冒頭に並べる英語と訳。`scripts/hero-phrases.py` で作る |
+| `scripts/wordmark.py` | ロゴタイプ（All Japanese Translate）をSVGに書き出す。サイトでは使っていない |
 | `static/jtrans-mon.svg` | 紋（ロゴ）の元データ。色は #C50413 |
-| `static/jtrans-grid.svg` | 各ページ見出しの背景（紋の構築線） |
-| `static/og-image-3.png` | SNS共有用の画像（1200×630） |
+| `static/og-image-4.png` | SNS共有用の画像（1200×630）。元は `scripts/og-image.html` |
+
+### 見た目の決まり（2026-12-25 から）
+
+- 白地に黒と灰だけ。赤は紋にだけ使う。灰は「まだ選んでいないもの・英語の原文」、黒は「選んだもの・訳」。
+- 左の列に見出しやバージョンの数字、右の列に中身。境目の位置は全ページで同じ。
+- 紋は1画面に1つ。トップでは冒頭ののぞき穴が、スクロールするとバージョンの印になる。
+
+### トップの一覧のデータ
+
+トップは `/api/mods.json`（約300KB）を読む。`render.mjs` の `buildModIndex` が作る。
+`/api/release-data.json` は外部から使われている可能性があるので残してある。
 
 画像を差し替えるときは、30日キャッシュされるのでファイル名を変えること。
 

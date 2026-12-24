@@ -19,32 +19,15 @@ export const DATA_URL =
 const RELEASE_DATA_TTL = 300;
 const PAGE_CACHE_TTL = 1800;
 const HOME_SSR_ROWS = 50;
-let SEO_PAGE_CSS_HREF = "";
-let PALETTE_CSS_HREF = "";
-let CREST_HREF = "";
 let ASSETS = {};
 export function setAssetManifest(manifest) {
   ASSETS = manifest;
-  SEO_PAGE_CSS_HREF = manifest.seo;
-  PALETTE_CSS_HREF = manifest.palette;
-  CREST_HREF = manifest.jtransMon;
-  if (!SEO_PAGE_CSS_HREF || !PALETTE_CSS_HREF || !CREST_HREF) {
-    throw new Error("asset manifest is missing seo / palette / jtransMon");
+  for (const key of ["base", "pages", "jtransMon"]) {
+    if (!manifest[key]) throw new Error(`asset manifest is missing ${key}`);
   }
 }
-const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap">`;
+const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;700&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap">`;
 const NAME_COLLATOR = new Intl.Collator("ja", { numeric: true });
-
-// A1: トップのSSR行はクライアント(app.js)の compareMods と同じ順序で出す。
-// 以前は JSON の配列順の先頭50件だったため、ハイドレーション後に別の50件へ
-// 丸ごと差し替わっていた（実測で一致は24/50）。
-const HOME_ALPHABET = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "漢"];
-const HOME_INITIAL_ORDER = HOME_ALPHABET.reduce((map, key, index) => {
-  map[key] = index;
-  return map;
-}, Object.create(null));
-const EN_COLLATOR = new Intl.Collator("en", { sensitivity: "base", numeric: true });
-const HAN_COLLATOR = new Intl.Collator("zh-Hans-u-co-pinyin", { sensitivity: "base", numeric: true });
 
 // v1.8.0 keeps the long-standing 1.20.1 / 1.21.1 directory in `mods[]`, while
 // the newly supported environments live under release.top500Expansion.  The
@@ -183,49 +166,13 @@ export function normalizeReleaseData(payload) {
   return payload;
 }
 
-// 索引・並び順だけ装飾的な接頭辞を無視する（app.js の indexName と同一）。
-function indexName(name) {
-  const trimmed = String(name).trim();
-  const withoutBracket = trimmed.replace(/^(?:\[[^\]]*\]\s*)+/, "");
-  const withoutDecorative = withoutBracket.replace(/^[\p{P}\p{S}\s]+/u, "");
-  return withoutDecorative || withoutBracket || trimmed;
-}
-
-function homeSortKey(mod) {
-  const sortName = indexName(mod.name);
-  const first = sortName.charAt(0);
-  const upper = first.toUpperCase();
-  const initial = /^[A-Z]$/.test(upper)
-    ? upper
-    : (/\p{Script=Han}/u.test(first) ? "漢" : "#");
-  return {
-    mod,
-    sortName,
-    order: HOME_INITIAL_ORDER[initial] ?? HOME_INITIAL_ORDER["#"],
-    han: initial === "漢",
-  };
-}
-
-function compareHomeKeys(a, b) {
-  if (a.order !== b.order) return a.order - b.order;
-  return (a.han ? HAN_COLLATOR : EN_COLLATOR).compare(a.sortName, b.sortName);
-}
-
-// 全件ソートはせず、上位 limit 件だけを選ぶ。キーは buildDerivedData が
-// 既存ループのついでに作った homeKeys を使う（mods を二度走査しない）。
-// id / name を持たない行はキー作成時点で除外済みなので "/mods//" は出ない(A4)。
-function pickHomeRows(homeKeys, limit) {
-  const top = [];
-  for (const entry of homeKeys) {
-    if (top.length === limit && compareHomeKeys(entry, top[limit - 1]) >= 0) continue;
-    let at = top.length;
-    for (let i = 0; i < top.length; i++) {
-      if (compareHomeKeys(entry, top[i]) < 0) { at = i; break; }
-    }
-    top.splice(at, 0, entry);
-    if (top.length > limit) top.pop();
-  }
-  return top.map((entry) => entry.mod);
+// トップの一覧の順番：対応している環境が多いMODから。同じ数なら名前順。
+function homeOrder(mods, versions) {
+  return mods
+    .filter((mod) => mod?.id && mod?.name)
+    .map((mod) => ({ mod, count: versions.reduce((sum, version) => sum + new Set(mod[version.key] || []).size, 0) }))
+    .sort((a, b) => b.count - a.count || NAME_COLLATOR.compare(a.mod.name, b.mod.name))
+    .map((entry) => entry.mod);
 }
 
 function landingKey(versionKey, loaderCode = "") {
@@ -270,9 +217,6 @@ export function buildDerivedData(payload) {
   const supportedLoadersByVersion = new Map();
   const landingStats = new Map();
   const relatedProfiles = [];
-  // A1: トップの行順に使うソートキー。mods を二度走査しないよう、
-  // 下の既存ループの中で1件につき1回だけ作る。
-  const homeKeys = [];
 
   for (const version of versions) {
     versionByLabel.set(String(version.label || ""), version);
@@ -299,7 +243,6 @@ export function buildDerivedData(payload) {
 
     const relatedName = String(mod.name || "").toLowerCase();
     relatedProfiles.push({ mod, name: relatedName });
-    if (mod.id && mod.name) homeKeys.push(homeSortKey(mod));
 
     for (const version of versions) {
       const codes = Array.isArray(mod?.[version.key]) ? mod[version.key] : [];
@@ -369,10 +312,8 @@ export function buildDerivedData(payload) {
     supportedLoadersByVersion,
     landingStats,
     relatedProfiles,
-    homeKeys,
     relatedCache: new Map(),
     sortedLists: new WeakSet(),
-    home: null,
     sitemap: null,
   };
 }
@@ -390,16 +331,6 @@ function getLandingMods(derived, versionKey, loaderCode) {
   }
   return list;
 }
-
-function getHomeDerived(payload, derived) {
-  if (derived.home) return derived.home;
-  derived.home = {
-    meta: buildMeta(payload),
-    rowsHTML: buildRows(payload, derived.homeKeys),
-  };
-  return derived.home;
-}
-
 
 function headOnly(response) {
   return new Response(null, {
@@ -519,159 +450,6 @@ function htmlFallback(assetResponse, html, stage) {
   });
 }
 
-function applyHomeSSR(html, replacements) {
-  const startRe = /<([A-Za-z][\w:-]*)\b[^>]*\bid=(["'])(tbody|statVersion|statCount|statNewItem|statKeyCount|statPlatforms|statUpdated|ldJson)\2[^>]*>/gi;
-  const chunks = [];
-  const replaced = new Set();
-  let cursor = 0;
-  let match;
-
-  while ((match = startRe.exec(html))) {
-    if (match.index < cursor) continue;
-    const id = match[3];
-    const replacement = replacements[id];
-    if (!replacement) continue;
-
-    const close = findElementClose(html, match[1], startRe.lastIndex);
-    if (!close) continue;
-
-    let startTag = match[0];
-    const sourceInner = html.slice(startRe.lastIndex, close.start);
-    let inner = sourceInner;
-
-    if (replacement.kind === "text") {
-      inner = escapeHTML(replacement.value);
-    } else if (replacement.kind === "html") {
-      inner = String(replacement.value ?? "");
-    } else if (replacement.kind === "time") {
-      inner = escapeHTML(replacement.value);
-      startTag = setTagAttribute(startTag, "datetime", replacement.datetime || "");
-    } else if (replacement.kind === "structured-data") {
-      inner = updateStructuredDataInner(sourceInner, replacement.meta);
-    }
-
-    chunks.push(html.slice(cursor, match.index), startTag, inner, close.tag);
-    cursor = close.end;
-    startRe.lastIndex = cursor;
-    replaced.add(id);
-  }
-
-  chunks.push(html.slice(cursor));
-  return { html: chunks.join(""), replaced };
-}
-
-function findElementClose(html, tagName, fromIndex) {
-  const tagRe = new RegExp(`<\\/?${escapeRegExp(tagName)}\\b[^>]*>`, "gi");
-  tagRe.lastIndex = fromIndex;
-  let depth = 1;
-  let match;
-  while ((match = tagRe.exec(html))) {
-    const token = match[0];
-    if (/^<\s*\//.test(token)) {
-      depth--;
-      if (depth === 0) {
-        return { start: match.index, end: tagRe.lastIndex, tag: token };
-      }
-    } else if (!/\/\s*>$/.test(token)) {
-      depth++;
-    }
-  }
-  return null;
-}
-
-function setTagAttribute(tag, name, value) {
-  const attrRe = new RegExp(`\\s+${escapeRegExp(name)}\\s*=\\s*(["'])[^"']*\\1`, "i");
-  if (!value) return tag.replace(attrRe, "");
-  const attr = ` ${name}="${escapeHTML(value)}"`;
-  if (attrRe.test(tag)) return tag.replace(attrRe, attr);
-  return tag.replace(/>$/, `${attr}>`);
-}
-
-function updateStructuredDataInner(source, meta) {
-  try {
-    const data = JSON.parse(source);
-    if (meta.versionRaw) data.softwareVersion = meta.versionRaw;
-    if (meta.dateISO) {
-      data.datePublished = meta.dateISO;
-      data.dateModified = meta.dateISO;
-    }
-    // B4: renderShell と同じく </script> を無害化する。
-    return `\n${escapeScriptJSON(JSON.stringify(data, null, 2))}\n`;
-  } catch (_) {
-    return source;
-  }
-}
-
-function buildMeta(payload) {
-  const versions = Array.isArray(payload.versions) ? payload.versions : [];
-  const loaders = payload.loaders || {};
-  const loaderCodes = Object.keys(loaders);
-  const mods = Array.isArray(payload.mods) ? payload.mods : [];
-  const newlyAdded = Array.isArray(payload.newlyAdded) ? payload.newlyAdded : [];
-
-  const versionRaw = String(payload.release?.version || "");
-  const versionText = versionRaw ? `v${versionRaw}` : "-";
-  const dateISO = String(payload.release?.date || "");
-  const dateText = formatDate(dateISO);
-  const modCount =
-    payload.siteStats && Number.isFinite(payload.siteStats.directoryModCount)
-      ? payload.siteStats.directoryModCount
-      : payload.stats && Number.isFinite(payload.stats.modCount)
-      ? payload.stats.modCount
-      : mods.length;
-  const keyCount =
-    payload.stats && Number.isFinite(payload.stats.translationKeyCount)
-      ? payload.stats.translationKeyCount
-      : null;
-
-  const validVersions = versions
-    .filter((version) => version && version.key)
-    .map((version) => ({
-      key: version.key,
-      label: version.label || version.key,
-      platformCodes: new Set(),
-    }));
-
-  for (const mod of mods) {
-    if (!mod) continue;
-
-    for (const version of validVersions) {
-      const codes = mod[version.key];
-      if (Array.isArray(codes) && codes.length) {
-        for (const code of codes) {
-          if (Object.prototype.hasOwnProperty.call(loaders, code)) {
-            version.platformCodes.add(code);
-          }
-        }
-      }
-    }
-  }
-
-  const platformsText = validVersions
-    .map((version) => {
-      const codes = loaderCodes.filter((code) => version.platformCodes.has(code));
-      if (!codes.length) return null;
-      return `${version.label} — ${codes
-        .map((code) => loaders[code]?.label || code)
-        .join("・")}`;
-    })
-    .filter(Boolean)
-    .join(" / ");
-
-  return {
-    versionRaw,
-    versionText,
-    dateISO,
-    dateText,
-    modCountText: formatInteger(modCount),
-    // E1: 0件のKPIを一等地に出さない。空なら項目ごと消す（下の statNewItem）。
-    newCount: newlyAdded.length,
-    newCountText: formatInteger(newlyAdded.length),
-    keyCountText: keyCount === null ? "-" : formatInteger(keyCount),
-    platformsText,
-  };
-}
-
 function formatInteger(value) {
   return String(Math.trunc(Number(value) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
@@ -680,59 +458,6 @@ function formatDate(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ""));
   return m ? `${m[1]}.${m[2]}.${m[3]}` : "";
 }
-
-function buildRows(payload, homeKeys) {
-  const versions = Array.isArray(payload.versions) ? payload.versions : [];
-  const loaders = payload.loaders || {};
-  const out = [];
-
-  for (const mod of pickHomeRows(homeKeys, HOME_SSR_ROWS)) {
-
-    const supports = [];
-    for (const version of versions) {
-      if (!version || !version.key) continue;
-      const codes = mod[version.key];
-      if (!Array.isArray(codes) || !codes.length) continue;
-      const versionModes = modModesForVersion(mod, version.key);
-      const versionKeys = versionTranslationKeys(mod, version.key, versions);
-      const versionBits = [
-        codes.map((code) => loaders[code]?.label || code).join("・"),
-        versionModes.length
-          ? `方式: ${versionModes.map((mode) => mode === "lang" ? "言語ファイル" : mode === "hardcoded" ? "ハードコード" : mode).join("+")}`
-          : "方式: 未記録",
-        Number.isFinite(versionKeys)
-          ? `翻訳項目 ${formatInteger(versionKeys)}件`
-          : "翻訳項目 未集計",
-      ];
-      supports.push(`${version.label || version.key}：${versionBits.join(" / ")}`);
-    }
-
-    const namespaces = Array.isArray(mod.namespaces) ? mod.namespaces : [];
-    const sourceLabels = [];
-    if (mod.source?.curseforge) sourceLabels.push("CurseForge");
-    if (mod.source?.modrinth) sourceLabels.push("Modrinth");
-    if (mod.source?.maven) sourceLabels.push("Maven");
-    const detailBits = [];
-    if (namespaces.length) detailBits.push(`namespace: ${namespaces.join(", ")}`);
-    if (mod.addedIn) detailBits.push(`追加 v${mod.addedIn}`);
-    if (mod.entryType) detailBits.push(`種別: ${mod.entryType === "component" ? "コンポーネント" : mod.entryType}`);
-    if (sourceLabels.length) detailBits.push(`配布元: ${sourceLabels.join("+")}`);
-
-    out.push(
-      '<tr class="mod-row ssr-mod-row" role="row"><td class="name" role="cell">' +
-        '<a class="ssr-mod-link" href="/mods/' + encodeURIComponent(mod.id || "") + '/">' + escapeHTML(mod.name) + '</a>' +
-        (supports.length
-          ? ' <span class="ssr-support">' + escapeHTML(supports.join(" / ")) + "</span>"
-          : "") +
-        (detailBits.length
-          ? ' <span class="ssr-detail">' + escapeHTML(detailBits.join(" / ")) + "</span>"
-          : "") +
-        "</td></tr>",
-    );
-  }
-  return out.join("");
-}
-
 
 function loaderSlug(label, code) {
   const normalized = String(label || code || "")
@@ -973,6 +698,20 @@ function relatedMods(derived, mod, limit = 8) {
   return result;
 }
 
+function modeLabel(modes) {
+  return modes.map((mode) => mode === "lang" ? "言語ファイル" : mode === "hardcoded" ? "ハードコード" : mode).join("、");
+}
+function crumbs(...items) {
+  const links = [["jtrans", "/"], ...items];
+  return `<nav class="crumbs" aria-label="パンくず">${links.map(([label, href]) => href ? `<a href="${href}">${escapeHTML(label)}</a>` : `<span aria-current="page">${escapeHTML(label)}</span>`).join('<span aria-hidden="true">/</span>')}</nav>`;
+}
+function linkRows(entries) {
+  return `<ul class="rows">${entries.map(([name, href, side = ""]) => `<li><a class="row" href="${href}"><b>${escapeHTML(name)}</b>${side ? `<span>${escapeHTML(side)}</span>` : ""}</a></li>`).join("")}</ul>`;
+}
+function breakdownList(items) {
+  return `<dl class="breakdown">${items.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHTML(String(value))}</dd></div>`).join("")}</dl>`;
+}
+
 function renderModPage(payload, mod, derived) {
   const versions = Array.isArray(payload.versions) ? payload.versions : [];
   const loaders = payload.loaders || {};
@@ -983,36 +722,22 @@ function renderModPage(payload, mod, derived) {
       // 対応版で共通利用するためのfallbackであり、未対応版を増やす根拠ではない。
       if (!codes.length) return "";
       const modes = modModesForVersion(mod, version.key);
-      const namespaces = modNamespacesForVersion(mod, version.key);
       const versionKeys = versionTranslationKeys(mod, version.key, versions);
       const perVersionKeys = Number.isFinite(versionKeys)
         ? `${formatInteger(versionKeys)}件`
         : "未集計";
-      const loaderText = codes.length ? codes.map((code) => loaders?.[code]?.label || code).join(" / ") : "—";
-      const modeText = modes.length ? modes.map((mode) => mode === "lang" ? "言語ファイル" : mode === "hardcoded" ? "ハードコード" : mode).join(" + ") : "未記録";
-      const nsText = namespaces.length ? namespaces.join(", ") : "—";
+      const loaderText = codes.map((code) => loaders?.[code]?.label || code).join("、");
       const versionURL = `/minecraft/${encodeURIComponent(version.label)}/`;
-      return `<tr><th><a href="${versionURL}">Minecraft ${escapeHTML(version.label)}</a></th><td data-label="MODローダー">${escapeHTML(loaderText)}</td><td data-label="翻訳方式">${escapeHTML(modeText)}</td><td data-label="翻訳項目">${escapeHTML(perVersionKeys)}</td><td data-label="namespace"><code>${escapeHTML(nsText)}</code></td></tr>`;
+      return `<tr><th><a href="${versionURL}">${escapeHTML(version.label)}</a></th><td data-label="MODローダー">${escapeHTML(loaderText)}</td><td data-label="翻訳方式">${escapeHTML(modeLabel(modes) || "未記録")}</td><td data-label="翻訳項目">${escapeHTML(perVersionKeys)}</td></tr>`;
     })
     .filter(Boolean)
     .join("");
   const source = sourceLinks(mod);
-  const sourceHTML = source.length
-    ? source.map((entry) => `<a class="source-card" href="${escapeURL(entry.href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(entry.label)} <span>↗</span></a>`).join("")
-    : `<p class="muted">公開データに配布元は記録されていません。</p>`;
-  const notes = Array.isArray(mod.notes) && mod.notes.length
-    ? `<ul class="notes">${mod.notes.map((note) => `<li>${escapeHTML(note)}</li>`).join("")}</ul>`
-    : `<p class="muted">個別の監査メモはありません。</p>`;
   const related = relatedMods(derived, mod);
-  const relatedHTML = related.length
-    ? `<div class="related-grid">${related.map((entry) => `<a href="/mods/${encodeURIComponent(entry.id)}/">${escapeHTML(entry.name)}<span aria-hidden="true">→</span></a>`).join("")}</div>`
-    : `<p class="muted">関連MODはrelease-dataから自動抽出されませんでした。</p>`;
   const versionText = versions
     .filter((version) => Array.isArray(mod?.[version.key]) && mod[version.key].length)
     .map((version) => version.label)
     .join(" / ") || "対応バージョン未記録";
-  const modeSet = new Set(Object.values(mod.translationMode || {}).flatMap((value) => Array.isArray(value) ? value : []));
-  const modeText = Array.from(modeSet).map((mode) => mode === "lang" ? "言語ファイル" : mode === "hardcoded" ? "ハードコード" : mode).join(" + ") || "方式未記録";
   const canonical = canonicalModURL(mod);
   const releaseVersion = payload.release?.version ? `v${payload.release.version}` : "最新版";
   const supportedVersions = versions.filter((version) => Array.isArray(mod?.[version.key]) && mod[version.key].length);
@@ -1039,7 +764,7 @@ function renderModPage(payload, mod, derived) {
     ? `${modName}を日本語化するには、翻訳MOD「jtrans」を一緒に入れるだけ。${exampleNames}など${formatInteger(sampleData.keys)}件の訳を収録。Minecraft ${versionText}${loaderNames.length ? `（${loaderNames.join(" / ")}）` : ""}に対応。`
     : `${modName}を日本語化するには、翻訳MOD「jtrans」を一緒に入れるだけ。Minecraft ${versionText}${loaderNames.length ? `（${loaderNames.join(" / ")}）` : ""}に対応。バージョンごとの翻訳方式と翻訳項目数も確認できます。`;
   const samplesHTML = samples.length
-    ? `<section class="panel samples"><div class="section-head"><h2>翻訳例</h2><p>${formatInteger(sampleData.keys)}件の訳から抜粋</p></div><div class="table-wrap"><table class="sample-table"><thead><tr><th>種類</th><th>ID（翻訳キー）</th><th>日本語</th></tr></thead><tbody>${samples.map((entry) => `<tr><th>${escapeHTML(entry.kind)}</th><td data-label="ID"><code>${escapeHTML(entry.id)}</code></td><td data-label="日本語" lang="ja">${escapeHTML(entry.ja)}</td></tr>`).join("")}</tbody></table></div>${Array.isArray(sampleData.breakdown) && sampleData.breakdown.length ? `<dl class="breakdown">${sampleData.breakdown.map(([label, count]) => `<div><dt>${escapeHTML(label)}</dt><dd>${formatInteger(count)}</dd></div>`).join("")}</dl>` : ""}<p class="muted samples-note">jtrans ${escapeHTML(releaseVersion)} の翻訳データから自動で選んだ例です。英語の原文はMOD側にあるため、ここでは翻訳キーのIDを載せています。</p></section>`
+    ? `<section class="panel"><div class="section-head"><h2>翻訳例</h2><p>${formatInteger(sampleData.keys)}件の訳から抜粋</p></div><table class="samples"><tbody>${samples.map((entry) => `<tr><td lang="ja"${entry.kind === "説明文" ? ' class="sentence"' : ""}>${escapeHTML(entry.ja)}</td><td class="id">${escapeHTML(entry.kind)}<code>${escapeHTML(entry.id)}</code></td></tr>`).join("")}</tbody></table>${Array.isArray(sampleData.breakdown) && sampleData.breakdown.length ? breakdownList(sampleData.breakdown.map(([label, count]) => [escapeHTML(label), formatInteger(count)])) : ""}</section>`
     : "";
   const jsonLd = {
     "@context": "https://schema.org",
@@ -1064,15 +789,14 @@ function renderModPage(payload, mod, derived) {
       },
     ],
   };
-  const added = mod.addedIn ? `v${mod.addedIn}` : "既存対応";
-  const body = `<main class="page">
-    <nav class="breadcrumbs" aria-label="パンくず"><a href="/">jtrans</a><span>/</span><a href="/#supportedMods">対応MOD</a><span>/</span><span>${escapeHTML(mod.name)}</span></nav>
-    <section class="hero compact"><h1>${escapeHTML(mod.name)} <span>日本語化</span></h1><p class="page-meta">${added === "既存対応" ? "" : `<span class="page-meta-new">jtrans ${escapeHTML(added)} で追加</span> · `}${escapeHTML(modeText)}</p><p class="page-lede">jtransを一緒に入れると、${escapeHTML(mod.name)}の表示が日本語になります。${labels.length ? `Minecraft ${escapeHTML(versionRange || labels.join(" / "))}に対応。` : ""}<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></section>
+  const notes = Array.isArray(mod.notes) ? mod.notes : [];
+  const body = `${crumbs(["対応MOD", "/#supportedMods"], [mod.name])}
+    <div class="page-head"><h1>${escapeHTML(mod.name)}の日本語化</h1><p class="lede">jtransを一緒に入れると、${escapeHTML(mod.name)}の表示が日本語になります。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
     ${samplesHTML}
-    <section class="panel"><div class="section-head"><h2>対応環境</h2></div><div class="table-wrap"><table class="support-table"><thead><tr><th>バージョン</th><th>MODローダー</th><th>翻訳方式</th><th>翻訳項目</th><th>namespace</th></tr></thead><tbody>${supportRows}</tbody></table></div>${disableNs ? `<p class="muted samples-note">このMODだけjtransの翻訳を止めたいときは、<code>config/jtrans/translation-control.properties</code> に <code>disabledMods=${escapeHTML(disableNs)}</code> と書いて再起動します。英語が残るときは<a href="/guide/troubleshooting/">確認ポイント</a>へ。</p>` : ""}</section>
-    ${Array.isArray(mod.notes) && mod.notes.length ? `<section class="two-col"><article class="panel"><div class="section-head"><h2>配布元</h2></div><div class="source-list">${sourceHTML}</div></article><article class="panel"><div class="section-head"><h2>監査・対応メモ</h2></div>${notes}</article></section>` : `<section class="panel"><div class="section-head"><h2>配布元</h2></div><div class="source-list source-list-row">${sourceHTML}</div></section>`}
-    <section class="panel"><div class="section-head"><h2>関連する対応MOD</h2></div>${relatedHTML}</section>
-  </main>`;
+    <section class="panel"><div class="section-head"><h2>対応環境</h2>${mod.addedIn ? `<p>jtrans v${escapeHTML(mod.addedIn)}で追加</p>` : ""}</div><table class="support"><thead><tr><th>バージョン</th><th>MODローダー</th><th>翻訳方式</th><th>翻訳項目</th></tr></thead><tbody>${supportRows}</tbody></table>${disableNs ? `<details><summary>このMODだけ翻訳を止める</summary><p><code>config/jtrans/translation-control.properties</code> に次の1行を書いて、Minecraftを再起動します。</p><pre><code>disabledMods=${escapeHTML(disableNs)}</code></pre></details>` : ""}</section>
+    ${source.length ? `<section class="panel"><div class="section-head"><h2>配布元</h2></div><div class="sources">${source.map((entry) => `<a class="button" href="${escapeURL(entry.href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(entry.label)}</a>`).join("")}</div></section>` : ""}
+    ${notes.length ? `<section class="panel"><div class="section-head"><h2>対応メモ</h2></div><ul class="notes">${notes.map((note) => `<li>${escapeHTML(note)}</li>`).join("")}</ul></section>` : ""}
+    ${related.length ? `<section class="panel"><div class="section-head"><h2>関連する対応MOD</h2></div>${linkRows(related.map((entry) => [entry.name, `/mods/${encodeURIComponent(entry.id)}/`]))}</section>` : ""}`;
   return renderShell({
     title: `${modName} 日本語化${titleRange ? ` | ${titleRange}` : ""} - jtrans`,
     description,
@@ -1083,38 +807,32 @@ function renderModPage(payload, mod, derived) {
   });
 }
 
+// 左の列に並べるバージョンの数字。トップとバージョン別ページで共通
+function versionLinks(payload, derived, currentKey, withMark = false) {
+  return payload.versions.map((version) => `<a class="ver" href="/minecraft/${encodeURIComponent(version.label)}/" data-version="${escapeHTML(version.label)}"${version.key === currentKey ? ' aria-current="true"' : ""}>${withMark && version.key === currentKey ? `<img class="mark" src="${ASSETS.jtransMon}" alt="">` : ""}<b>${escapeHTML(version.label)}</b>${formatInteger(derived.modsByVersion.get(version.key)?.length || 0)} MOD</a>`).join("");
+}
+
 function renderMinecraftLanding(payload, resolved, derived) {
   const { version, loaderCode, loader } = resolved;
-  const indexKey = landingKey(version.key, loaderCode);
   const mods = getLandingMods(derived, version.key, loaderCode);
-  const stats = derived?.landingStats?.get(indexKey) || { count: mods.length, keyCount: 0, keyCountUnknownMods: 0, hardcodedCount: 0 };
   const loaderLabel = loaderCode ? (loader?.label || loaderCode) : "全Loader";
   const pageName = loaderCode
     ? `Minecraft ${version.label} ${loaderLabel} MOD 日本語化`
     : `Minecraft ${version.label} MOD 日本語化`;
   const canonical = `https://jtrans.aoiserver.com/minecraft/${encodeURIComponent(version.label)}/${loaderCode ? loaderSlug(loader?.label, loaderCode) + "/" : ""}`;
-  const list = mods
-    .map((mod) => {
-      const codes = Array.isArray(mod?.[version.key]) ? mod[version.key] : [];
-      const loaderText = codes.map((code) => payload.loaders?.[code]?.label || code).join(" / ");
-      const modes = modModesForVersion(mod, version.key).map((mode) => mode === "lang" ? "言語ファイル" : mode === "hardcoded" ? "ハードコード" : mode).join(" + ");
-      const versionKeys = versionTranslationKeys(mod, version.key, payload.versions || []);
-      const keys = Number.isFinite(versionKeys)
-        ? formatInteger(versionKeys) + "件"
-        : "未集計";
-      return `<li><a href="/mods/${encodeURIComponent(mod.id)}/"><strong>${escapeHTML(mod.name)}</strong><span>${escapeHTML(loaderText || "Loader未記録")} · ${escapeHTML(modes || "方式未記録")} · ${escapeHTML(keys)}</span></a></li>`;
-    })
-    .join("");
+  const list = linkRows(mods.map((mod) => [
+    mod.name,
+    `/mods/${encodeURIComponent(mod.id)}/`,
+    (mod[version.key] || []).map((code) => payload.loaders?.[code]?.label || code).join("、"),
+  ]));
+  const base = `/minecraft/${encodeURIComponent(version.label)}/`;
   const supported = derived?.supportedLoadersByVersion?.get(version.key);
-  const loaderNav = Object.entries(payload.loaders || {})
+  const tabs = [["", "すべて", base], ...Object.entries(payload.loaders || {})
     .filter(([code]) => !supported || supported.has(code))
-    .map(([code, item]) => {
-      const slug = loaderSlug(item?.label, code);
-      const active = code === loaderCode ? " active" : "";
-      return `<a class="filter-link${active}" href="/minecraft/${encodeURIComponent(version.label)}/${slug}/">${escapeHTML(item?.label || code)}</a>`;
-    })
+    .map(([code, item]) => [code, item?.label || code, `${base}${loaderSlug(item?.label, code)}/`])]
+    .map(([code, label, href]) => `<a class="tab" href="${href}"${code === (loaderCode || "") ? ' aria-current="page"' : ""}>${escapeHTML(label)}</a>`)
     .join("");
-  const description = `${pageName}の対応一覧。jtransで日本語化できる${formatInteger(mods.length)}件のMODと、MODローダー・翻訳方式・翻訳項目数を確認できます。`;
+  const description = `${pageName}の対応一覧。jtransで日本語化できる${formatInteger(mods.length)}件のMODと、それぞれのMODローダーを確認できます。`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -1124,12 +842,12 @@ function renderMinecraftLanding(payload, resolved, derived) {
     "inLanguage": "ja",
     "dateModified": payload.release?.date || undefined,
   };
-  const body = `<main class="page">
-    <nav class="breadcrumbs"><a href="/">jtrans</a><span>/</span><span>Minecraft ${escapeHTML(version.label)}</span>${loaderCode ? `<span>/</span><span>${escapeHTML(loaderLabel)}</span>` : ""}</nav>
-    <section class="hero compact"><h1>${escapeHTML(pageName)}</h1><p class="page-meta">対応MOD ${formatInteger(stats.count)}件 · 翻訳項目 ${formatInteger(stats.keyCount)}${stats.keyCountUnknownMods ? "件以上" : "件"}</p></section>
-    <nav class="filter-links" aria-label="ローダーで絞り込む"><a class="filter-link${loaderCode ? "" : " active"}" href="/minecraft/${encodeURIComponent(version.label)}/">すべて</a>${loaderNav}</nav>
-    <section class="panel"><h2 class="sr-only">${escapeHTML(pageName)}一覧</h2><ol class="mod-list">${list}</ol></section>
-  </main>`;
+  const body = `${crumbs(loaderCode ? [`Minecraft ${version.label}`, base] : [`Minecraft ${version.label}`], ...(loaderCode ? [[loaderLabel]] : []))}
+    <div class="page-head"><h1>${escapeHTML(pageName)}</h1></div>
+    <div class="landing">
+      <nav class="vers" aria-label="Minecraftのバージョン">${versionLinks(payload, derived, version.key, true)}</nav>
+      <section><nav class="tabs" aria-label="MODローダー">${tabs}</nav><h2 class="sr-only">対応MOD一覧</h2>${list}</section>
+    </div>`;
   // ローダー別ページ（/minecraft/1.20.1/forge/ など）はバージョン別ページの部分集合で、
   // ほぼ同じMOD一覧の繰り返しになるため noindex にしてサイトマップからも外す（2026-12-04）。
   return renderShell({ title: `${pageName} | jtrans`, description, canonical, body, jsonLd, robots: loaderCode ? "noindex,follow" : "index,follow" });
@@ -1153,21 +871,16 @@ function renderModpackPage(payload, pack) {
   const what = [questCount ? "クエスト" : "", uiCount ? "独自の画面" : ""].filter(Boolean).join("と") || "独自の表示";
   const description = `${name}を日本語化するには、翻訳MOD「jtrans」を入れるだけ。${what}の英語を日本語にします${questCount ? `（クエスト文${formatInteger(questCount)}件）` : ""}。Minecraft ${mc.join(" / ") || "—"}${loaders.length ? `（${loaders.join(" / ")}）` : ""}${pack.packVersion ? `・パック版 ${pack.packVersion}` : ""}に対応。`;
   const sampleHTML = samples.length
-    ? `<section class="panel samples"><div class="section-head"><h2>翻訳例</h2><p>英語の原文と jtrans の訳</p></div><div class="table-wrap"><table class="sample-table pair-table"><thead><tr><th>種類</th><th>英語</th><th>日本語</th></tr></thead><tbody>${samples.map((entry) => `<tr><th>${escapeHTML(entry.kind)}</th><td data-label="英語" lang="en">${escapeHTML(entry.en)}</td><td data-label="日本語" lang="ja">${escapeHTML(entry.ja)}</td></tr>`).join("")}</tbody></table></div><p class="muted samples-note">jtrans ${escapeHTML(payload.release?.version ? `v${payload.release.version}` : "")} の翻訳データから自動で選んだ例です。</p></section>`
-    : "";
-  const chapterHTML = chapters.length
-    ? `<section class="panel"><div class="section-head"><h2>クエストの章</h2><p>${formatInteger(chapters.length)}章</p></div><dl class="breakdown">${chapters.map(([id, n]) => `<div><dt><code>${escapeHTML(id)}</code></dt><dd>${formatInteger(n)}</dd></div>`).join("")}</dl></section>`
+    ? `<section class="panel"><div class="section-head"><h2>翻訳例</h2></div><table class="samples pairs"><thead><tr><th>英語</th><th>日本語</th></tr></thead><tbody>${samples.map((entry) => `<tr><td lang="en">${escapeHTML(entry.en)}</td><td lang="ja">${escapeHTML(entry.ja)}</td></tr>`).join("")}</tbody></table></section>`
     : "";
   const notes = (Array.isArray(pack.notes) ? pack.notes : []).filter((n) => typeof n === "string" && n.trim());
   const others = modpackList(payload).filter((other) => other.id !== pack.id);
-  const body = `<main class="page">
-    <nav class="breadcrumbs" aria-label="パンくず"><a href="/">jtrans</a><span>/</span><a href="/modpacks/">MODパック</a><span>/</span><span>${escapeHTML(name)}</span></nav>
-    <section class="hero compact"><h1>${escapeHTML(name)} <span>日本語化</span></h1><p class="page-meta">MODパック · Minecraft ${escapeHTML(mc.join(" / ") || "—")}${loaders.length ? ` · ${escapeHTML(loaders.join(" / "))}` : ""}</p><p class="page-lede">jtransを入れると、${escapeHTML(name)}の${escapeHTML(what)}が日本語になります。MODパック独自の文章は、jtransがパックを見分けて自動で切り替えます。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></section>
-    ${stats.length ? `<section class="panel"><div class="section-head"><h2>翻訳の範囲</h2></div><dl class="breakdown">${stats.map(([k, v]) => `<div><dt>${escapeHTML(k)}</dt><dd>${escapeHTML(v)}</dd></div>`).join("")}</dl>${notes.length ? `<ul class="notes">${notes.map((n) => `<li>${escapeHTML(n)}</li>`).join("")}</ul>` : ""}${pack.settingsName ? `<p class="muted samples-note">jtransの設定画面の一覧では「${escapeHTML(pack.settingsName)}」として表示されます。</p>` : ""}</section>` : ""}
+  const facts = [["Minecraft", mc.join("、") || "—"], ...(loaders.length ? [["MODローダー", loaders.join("、")]] : []), ...stats];
+  const body = `${crumbs(["MODパック", "/modpacks/"], [name])}
+    <div class="page-head"><h1>${escapeHTML(name)}の日本語化</h1><p class="lede">jtransを入れると、${escapeHTML(name)}の${escapeHTML(what)}が日本語になります。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
     ${sampleHTML}
-    ${chapterHTML}
-    <section class="panel"><div class="section-head"><h2>ほかの対応MODパック</h2></div><div class="related-grid">${others.map((other) => `<a href="/modpacks/${encodeURIComponent(other.id)}/">${escapeHTML(other.name)}<span aria-hidden="true">→</span></a>`).join("")}</div></section>
-  </main>`;
+    <section class="panel"><div class="section-head"><h2>対応内容</h2></div>${breakdownList(facts)}${notes.length ? `<ul class="notes">${notes.map((n) => `<li>${escapeHTML(n)}</li>`).join("")}</ul>` : ""}${chapters.length ? `<details><summary>クエストの章ごとの件数（${formatInteger(chapters.length)}章）</summary>${breakdownList(chapters.map(([id, n]) => [`<code>${escapeHTML(id)}</code>`, formatInteger(n)]))}</details>` : ""}${pack.settingsName ? `<p class="note">jtransの設定画面では「${escapeHTML(pack.settingsName)}」と表示されます。</p>` : ""}</section>
+    <section class="panel"><div class="section-head"><h2>ほかの対応MODパック</h2></div>${linkRows(others.map((other) => [other.name, `/modpacks/${encodeURIComponent(other.id)}/`]))}</section>`;
   return renderShell({
     title: `${name} 日本語化 | MODパックのクエスト翻訳 - jtrans`,
     description,
@@ -1191,18 +904,17 @@ function renderModpackPage(payload, pack) {
 function renderModpackIndex(payload) {
   const packs = modpackList(payload);
   const canonical = "https://jtrans.aoiserver.com/modpacks/";
+  const cell = (label, value) => `<td data-label="${label}"${value ? "" : " data-empty"}>${escapeHTML(value ? String(value) : "—")}</td>`;
   const rows = packs.map((pack) => {
     const data = MODPACK_SAMPLES?.[pack.id];
     const quest = data?.counts?.find(([k]) => k === "クエスト")?.[1] || pack.questTextOccurrences || pack.questLanguageKeys || 0;
     const ui = data?.counts?.find(([k]) => k === "画面・メニュー")?.[1] || pack.uiSourceStrings || 0;
-    return `<tr><th><a href="/modpacks/${encodeURIComponent(pack.id)}/">${escapeHTML(pack.name)}</a></th><td data-label="Minecraft">${escapeHTML(asList(pack.minecraft).join(" / ") || "—")}</td><td data-label="パック版">${escapeHTML(pack.packVersion || "—")}</td><td data-label="クエスト文">${quest ? `${formatInteger(quest)}件` : "—"}</td><td data-label="独自画面">${ui ? `${formatInteger(ui)}件` : "—"}</td></tr>`;
+    return `<tr><th><a href="/modpacks/${encodeURIComponent(pack.id)}/">${escapeHTML(pack.name)}</a></th><td data-label="Minecraft">${escapeHTML(asList(pack.minecraft).join("、") || "—")}</td>${cell("パック版", pack.packVersion)}${cell("クエスト文", quest && `${formatInteger(quest)}件`)}${cell("独自画面", ui && `${formatInteger(ui)}件`)}</tr>`;
   }).join("");
   const description = `jtransが日本語化に対応しているMinecraftのMODパック${formatInteger(packs.length)}件の一覧。クエスト文や独自画面をどこまで翻訳しているか、対応しているパックの版を確認できます。`;
-  const body = `<main class="page">
-    <nav class="breadcrumbs" aria-label="パンくず"><a href="/">jtrans</a><span>/</span><span>MODパック</span></nav>
-    <section class="hero compact"><h1>MODパックの日本語化</h1><p class="page-lede">jtransは、MODパックに同梱されたMODに加えて、パック独自のクエスト文や画面も日本語にします。対応しているパックは次の${formatInteger(packs.length)}件です。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></section>
-    <section class="panel"><div class="table-wrap"><table class="support-table"><thead><tr><th>MODパック</th><th>Minecraft</th><th>パック版</th><th>クエスト文</th><th>独自画面</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted samples-note">一覧にないパックでも、同梱MODの表示はjtransの対応MODの範囲で日本語になります。</p></section>
-  </main>`;
+  const body = `${crumbs(["MODパック"])}
+    <div class="page-head"><h1>MODパックの日本語化</h1><p class="lede">jtransは、パック独自のクエスト文や画面も日本語にします。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
+    <section class="panel"><div class="section-head"><h2>対応しているMODパック</h2><p>${formatInteger(packs.length)}件</p></div><table class="packs"><thead><tr><th>MODパック</th><th>Minecraft</th><th>パック版</th><th>クエスト文</th><th>独自画面</th></tr></thead><tbody>${rows}</tbody></table><p class="note">一覧にないパックでも、入っているMODの表示は、jtransが対応しているMODなら日本語になります。</p></section>`;
   return renderShell({
     title: "MODパックの日本語化 | 対応パック一覧 - jtrans",
     description,
@@ -1219,16 +931,15 @@ function renderTroubleshootPage(payload) {
   const untranslated = (Array.isArray(payload.intentionallyUntranslated) ? payload.intentionallyUntranslated : []).filter((n) => typeof n === "string" && n.trim());
   const comments = "https://www.curseforge.com/minecraft/mc-mods/jtrans/comments";
   const description = "jtransを入れてもMinecraftのMODが日本語にならないときの確認ポイント。ゲームの言語設定、対応バージョン、英語が残る表示、特定のMODだけ翻訳を止める方法、誤訳の報告先をまとめています。";
-  const body = `<main class="page">
-    <nav class="breadcrumbs" aria-label="パンくず"><a href="/">jtrans</a><span>/</span><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><span>/</span><span>日本語にならないとき</span></nav>
-    <section class="hero compact"><h1>MODが日本語にならないとき</h1><p class="page-lede">jtransを入れても英語のままの表示があるときに、上から順に確かめてください。</p></section>
-    <section class="panel"><div class="section-head"><h2>1. ゲームの言語を日本語にする</h2></div><p class="lead-sm">jtransの翻訳は、Minecraftの言語が「日本語」のときに使われます。タイトル画面の「設定」→「言語」で日本語を選んでください。</p></section>
-    <section class="panel"><div class="section-head"><h2>2. 遊んでいる環境に対応しているか</h2></div><p class="lead-sm">jtransは1つのjarで、Minecraft ${escapeHTML(versions.join(" / "))}、${escapeHTML(loaders.join(" / "))}に対応しています（使えるMODローダーはバージョンによって違います）。また、どのMODをどこまで訳しているかはバージョンごとに違います。<a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）で、遊んでいるMODとバージョンの組み合わせを確かめてください。</p></section>
-    <section class="panel"><div class="section-head"><h2>3. 一部だけ英語が残る</h2></div><p class="lead-sm">MODの作りによっては、言語ファイルを使わずにプログラムへ直接書かれた文章（ハードコード）や、その場で組み立てられる表示があります。ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。MODが更新されて文章が変わった場合も、次のjtransの更新までは英語に戻ることがあります。</p>${untranslated.length ? `<p class="lead-sm">次のものは、意図して英語のままにしています。</p><ul class="notes">${untranslated.map((n) => `<li>${escapeHTML(normalizeJtransBrand(n))}</li>`).join("")}</ul>` : ""}</section>
-    <section class="panel"><div class="section-head"><h2>4. 特定のMODだけ翻訳を止めたい</h2></div><p class="lead-sm">一度Minecraftを起動すると、<code>config/jtrans/translation-control.properties</code> が作られます。<code>disabledMods=</code> の後ろに、止めたいMODのIDかnamespaceをカンマ区切りで書き、Minecraftを再起動してください。jtransの翻訳だけが止まり、MOD本来の表示に戻ります。</p><pre class="code-block"><code>disabledMods=cataclysm,obscure_api</code></pre><p class="lead-sm">各MODのnamespaceは、MODページの「対応環境」の表に載っています。</p></section>
-    <section class="panel"><div class="section-head"><h2>5. MODパックのクエストが英語のまま</h2></div><p class="lead-sm">クエスト文や独自の画面の翻訳は、jtransが対応しているMODパックだけです。<a href="/modpacks/">対応MODパックの一覧</a>で、パックの名前と版を確かめてください。一覧にないパックでも、同梱されたMODの表示はjtransの対応範囲で日本語になります。</p></section>
-    <section class="panel"><div class="section-head"><h2>6. 誤訳・未翻訳を報告する</h2></div><p class="lead-sm">直してほしい訳や、対応してほしいMODは、CurseForgeのコメント欄へお願いします。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。</p><p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く ↗</a></p></section>
-  </main>`;
+  const body = `${crumbs(["導入ガイド", "/guide/minecraft-mod-japanese/"], ["日本語にならないとき"])}
+    <div class="page-head"><h1>MODが日本語にならないとき</h1><p class="lede">jtransを入れても英語のままの表示があるときに、上から順に確かめてください。</p></div>
+    <section class="panel"><div class="section-head"><h2>1. ゲームの言語を日本語にする</h2></div><p>jtransの翻訳は、Minecraftの言語が「日本語」のときに使われます。タイトル画面の「設定」→「言語」で日本語を選んでください。</p></section>
+    <section class="panel"><div class="section-head"><h2>2. 遊んでいる環境に対応しているか</h2></div><p>jtransは1つのjarで、Minecraft ${escapeHTML(versions.join(" / "))}、${escapeHTML(loaders.join(" / "))}に対応しています（使えるMODローダーはバージョンによって違います）。また、どのMODをどこまで訳しているかはバージョンごとに違います。<a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）で、遊んでいるMODとバージョンの組み合わせを確かめてください。</p></section>
+    <section class="panel"><div class="section-head"><h2>3. 一部だけ英語が残る</h2></div><p>MODの作りによっては、言語ファイルを使わずにプログラムへ直接書かれた文章（ハードコード）や、その場で組み立てられる表示があります。ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。MODが更新されて文章が変わった場合も、次のjtransの更新までは英語に戻ることがあります。</p>${untranslated.length ? `<p>次のものは、意図して英語のままにしています。</p><ul class="notes">${untranslated.map((n) => `<li>${escapeHTML(normalizeJtransBrand(n))}</li>`).join("")}</ul>` : ""}</section>
+    <section class="panel"><div class="section-head"><h2>4. 特定のMODだけ翻訳を止めたい</h2></div><p>一度Minecraftを起動すると、<code>config/jtrans/translation-control.properties</code> が作られます。<code>disabledMods=</code> の後ろに、止めたいMODのIDかnamespaceをカンマ区切りで書き、Minecraftを再起動してください。jtransの翻訳だけが止まり、MOD本来の表示に戻ります。</p><pre><code>disabledMods=cataclysm,obscure_api</code></pre><p>書く内容は、各MODのページの「このMODだけ翻訳を止める」に載っています。</p></section>
+    <section class="panel"><div class="section-head"><h2>5. MODパックのクエストが英語のまま</h2></div><p>クエスト文や独自の画面の翻訳は、jtransが対応しているMODパックだけです。<a href="/modpacks/">対応MODパックの一覧</a>で、パックの名前と版を確かめてください。一覧にないパックでも、同梱されたMODの表示はjtransの対応範囲で日本語になります。</p></section>
+    <section class="panel"><div class="section-head"><h2>6. 誤訳・未翻訳を報告する</h2></div><p>直してほしい訳や、対応してほしいMODは、CurseForgeのコメント欄へお願いします。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。</p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く</a></section>
+`;
   return renderShell({
     title: "Minecraft MODが日本語にならないときの確認ポイント - jtrans",
     description,
@@ -1262,14 +973,13 @@ function renderGuidePage(payload) {
   const compare = samples.map(([name, before, after, w, h]) => `<figure class="compare"><div class="compare-stage" style="--split:50%"><img src="${escapeURL(before)}" alt="${escapeHTML(name)}（導入前・英語）" width="${w}" height="${h}" loading="lazy" decoding="async"><div class="compare-after"><img src="${escapeURL(after)}" alt="${escapeHTML(name)}（jtrans導入後・日本語）" width="${w}" height="${h}" loading="lazy" decoding="async"></div><span class="compare-line" aria-hidden="true"></span><input class="compare-range" type="range" min="0" max="100" value="50" aria-label="${escapeHTML(name)}：導入前と導入後の境目"></div><figcaption>${escapeHTML(name)}<span>左：導入前 / 右：導入後</span></figcaption></figure>`).join("");
   const untranslated = (Array.isArray(payload.intentionallyUntranslated) ? payload.intentionallyUntranslated : [])
     .filter((note) => typeof note === "string" && note.trim());
-  const body = `<main class="page">
-    <nav class="breadcrumbs"><a href="/">jtrans</a><span>/</span><span>導入ガイド</span></nav>
-    <section class="hero compact"><h1>Minecraft MODを日本語化する方法</h1><p class="page-meta">jtrans（All Japanese Translate）の入れ方と、報告の窓口</p></section>
-    <section class="panel"><div class="section-head"><h2>入れ方</h2></div><ol class="steps"><li><span><a href="${download}" target="_blank" rel="noopener noreferrer">CurseForge ↗</a>から、遊ぶ環境に合うjtransをダウンロード</span></li><li><span><code>.jar</code> ファイルを <code>mods</code> フォルダに入れる</span></li><li><span>Minecraftを起動する（jtrans側の設定は不要）</span></li></ol><p class="note">jtransは翻訳だけを入れるMODです。遊びたいMOD本体と、その前提MODは別に入れてください。</p><p class="note">日本語にならないときは<a href="/guide/troubleshooting/">確認ポイント</a>を見てください。</p></section>
-    ${compare ? `<section class="panel"><div class="section-head"><h2>翻訳の前後比較</h2></div><div class="compare-list">${compare}</div></section>` : ""}
-    <section class="panel"><div class="section-head"><h2>報告・要望</h2></div><p class="lead-sm">誤訳・未翻訳の報告や、対応してほしいMODの要望は、CurseForgeのコメント欄へ。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。元のMOD作者への問い合わせはご遠慮ください。</p><p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く ↗</a></p>${untranslated.length ? `<details class="fold"><summary>意図的に翻訳していないもの</summary><ul>${untranslated.map((note) => `<li>${escapeHTML(normalizeJtransBrand(note))}</li>`).join("")}</ul></details>` : ""}</section>
+  const body = `${crumbs(["導入ガイド"])}
+    <div class="page-head"><h1>Minecraft MODを日本語化する方法</h1></div>
+    <section class="panel"><div class="section-head"><h2>入れ方</h2></div><ol class="steps"><li><span><a href="${download}" target="_blank" rel="noopener noreferrer">CurseForge</a>から、遊ぶ環境に合うjtransをダウンロード</span></li><li><span><code>.jar</code> ファイルを <code>mods</code> フォルダに入れる</span></li><li><span>Minecraftを起動する（jtrans側の設定は不要）</span></li></ol><p class="note">jtransは翻訳だけを入れるMODです。遊びたいMOD本体と、その前提MODは別に入れてください。</p><p class="note">日本語にならないときは<a href="/guide/troubleshooting/">確認ポイント</a>を見てください。</p></section>
+    ${compare ? `<section class="panel"><div class="section-head"><h2>翻訳の前後比較</h2></div><div>${compare}</div></section>` : ""}
+    <section class="panel"><div class="section-head"><h2>報告・要望</h2></div><p>誤訳・未翻訳の報告や、対応してほしいMODの要望は、CurseForgeのコメント欄へ。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。元のMOD作者への問い合わせはご遠慮ください。</p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く</a>${untranslated.length ? `<details><summary>意図的に翻訳していないもの</summary><ul class="notes">${untranslated.map((note) => `<li>${escapeHTML(normalizeJtransBrand(note))}</li>`).join("")}</ul></details>` : ""}</section>
     <section class="panel"><div class="section-head"><h2>よくある質問</h2></div><dl class="faq"><dt>一覧にない環境でも使えますか？</dt><dd>言語ファイルの翻訳は、一覧にない環境でも反映される場合があります。ただしMOD側の更新で一部が英語に戻ることがあり、ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。</dd><dt>すべての英語が日本語になりますか？</dt><dd>MODの作りによっては、独自の画面や動的な表示に英語が残る場合があります。</dd><dt>MODパックのクエストも日本語になりますか？</dt><dd>対応しているMODパックでは、クエスト文や独自の画面も日本語になります。<a href="/modpacks/">対応MODパックの一覧</a>から確認できます。</dd><dt>対応MODを探すには？</dt><dd><a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）から確認できます。</dd></dl></section>
-  </main>
+
   <script>document.querySelectorAll(".compare-range").forEach(function(r){var s=r.closest(".compare-stage");var u=function(){s.style.setProperty("--split",r.value+"%")};r.addEventListener("input",u);u();});</script>`;
   return renderShell({
     title: "Minecraft MOD 日本語化ガイド - jtransの入れ方と報告窓口",
@@ -1289,14 +999,23 @@ function renderGuidePage(payload) {
   });
 }
 
+const DOWNLOAD = "https://www.curseforge.com/minecraft/mc-mods/jtrans";
+// トップは紋が冒頭にあるので、上部には置かない（withMark = false）
+function siteHeader(withMark) {
+  return `<header class="mast"><div class="wrap"><a class="brand" href="/">${withMark ? `<img src="${ASSETS.jtransMon}" width="30" height="30" alt="">` : ""}All Japanese Translate</a><nav aria-label="メニュー"><a href="/modpacks/">MODパック</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a class="download" href="${DOWNLOAD}" target="_blank" rel="noopener noreferrer"><span class="long">CurseForgeで</span>ダウンロード</a></nav></div></header>`;
+}
+function siteFooter() {
+  return `<footer class="foot"><div class="wrap"><p>各MODとは独立した非公式の翻訳MODです。© 2026 aoityou</p><nav aria-label="フッター"><a href="/modpacks/">MODパック</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a href="/guide/troubleshooting/">日本語にならないとき</a><a href="${DOWNLOAD}/files/all" target="_blank" rel="noopener noreferrer">更新履歴</a><a href="${DOWNLOAD}/comments" target="_blank" rel="noopener noreferrer">報告・要望</a><a href="https://github.com/AOITYOU/jtrans-data" target="_blank" rel="noopener noreferrer">対応データ</a></nav></div></footer>`;
+}
+
 function renderShell({ title, description, canonical, body, jsonLd = null, robots = "index,follow" }) {
   const structured = jsonLd ? `<script type="application/ld+json">${escapeScriptJSON(JSON.stringify(jsonLd))}</script>` : "";
   return `<!doctype html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHTML(title)}</title><meta name="description" content="${escapeHTML(description)}"><meta name="robots" content="${escapeHTML(robots)}">${canonical ? `<link rel="canonical" href="${escapeURL(canonical)}">` : ""}
-<meta name="theme-color" content="#0d0d0d"><meta property="og:type" content="website"><meta property="og:site_name" content="All Japanese Translate"><meta property="og:title" content="${escapeHTML(title)}"><meta property="og:description" content="${escapeHTML(description)}">${canonical ? `<meta property="og:url" content="${escapeURL(canonical)}">` : ""}<meta property="og:image" content="https://jtrans.aoiserver.com/og-image-3.png"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHTML(title)}"><meta name="twitter:description" content="${escapeHTML(description)}"><meta name="twitter:image" content="https://jtrans.aoiserver.com/og-image-3.png">
+<meta name="theme-color" content="#ffffff"><meta property="og:type" content="website"><meta property="og:site_name" content="All Japanese Translate"><meta property="og:title" content="${escapeHTML(title)}"><meta property="og:description" content="${escapeHTML(description)}">${canonical ? `<meta property="og:url" content="${escapeURL(canonical)}">` : ""}<meta property="og:image" content="https://jtrans.aoiserver.com/og-image-4.png"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHTML(title)}"><meta name="twitter:description" content="${escapeHTML(description)}"><meta name="twitter:image" content="https://jtrans.aoiserver.com/og-image-4.png">
 <link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">${structured}
-${FONT_LINKS}<link rel="stylesheet" href="${PALETTE_CSS_HREF}"><link rel="stylesheet" href="${SEO_PAGE_CSS_HREF}"></head><body><a class="skip" href="#main">本文へ</a><header class="mast"><div class="mast-inner"><a class="brand" href="/" aria-label="All Japanese Translate ホーム"><img class="crest" src="${CREST_HREF}" width="32" height="32" alt=""><span class="brand-name">All Japanese Translate</span></a><nav aria-label="サイト内"><a href="/modpacks/">MODパック</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a class="nav-download" href="https://www.curseforge.com/minecraft/mc-mods/jtrans" target="_blank" rel="noopener noreferrer"><span class="nav-long">CurseForgeで</span>ダウンロード ↗</a></nav></div></header><div id="main" tabindex="-1">${body}</div><footer><div><strong><img class="crest" src="${CREST_HREF}" width="28" height="28" alt="">All Japanese Translate</strong><p>jtransは各MODとは独立した非公式の翻訳MODです。© 2026 aoityou</p></div><nav aria-label="フッターリンク"><a href="https://www.curseforge.com/minecraft/mc-mods/jtrans/files/all" target="_blank" rel="noopener noreferrer">更新履歴 ↗</a><a href="https://www.curseforge.com/minecraft/mc-mods/jtrans/comments" target="_blank" rel="noopener noreferrer">報告・要望 ↗</a><a href="https://github.com/AOITYOU/jtrans-data" target="_blank" rel="noopener noreferrer">対応データ (GitHub) ↗</a></nav></footer></body></html>`;
+${FONT_LINKS}<link rel="stylesheet" href="${ASSETS.base}"><link rel="stylesheet" href="${ASSETS.pages}"></head><body><a class="skip" href="#main">本文へ</a>${siteHeader(true)}<main class="wrap" id="main" tabindex="-1">${body}</main>${siteFooter()}</body></html>`;
 }
 
 function escapeScriptJSON(value) {
@@ -1376,27 +1095,64 @@ export function buildBadgeStats(payload) {
   };
 }
 
-function renderHomeHTML(payload, derived, templateHTML) {
-  const home = getHomeDerived(payload, derived);
-  const meta = home.meta;
-  if (!home.rowsHTML) throw new Error("home SSR: rows-empty");
-  const rendered = applyHomeSSR(templateHTML, {
-    tbody: { kind: "html", value: home.rowsHTML },
-    statVersion: { kind: "text", value: meta.versionText },
-    statCount: { kind: "text", value: meta.modCountText },
-    statNewItem: {
-      kind: "html",
-      value: meta.newCount
-        ? `<dt>新規追加</dt><dd><strong>${escapeHTML(meta.newCountText)}</strong><span class="meta-unit"> 件</span></dd>`
-        : "",
-    },
-    statKeyCount: { kind: "text", value: meta.keyCountText },
-    statPlatforms: { kind: "text", value: meta.platformsText || "-" },
-    statUpdated: { kind: "time", value: meta.dateText || "-", datetime: meta.dateISO },
-    ldJson: { kind: "structured-data", meta },
+// トップの一覧（検索・絞り込み）が読む軽いデータ。/api/release-data.json は5MBあるので使わない。
+// mods の1件: [名前, id, 対応, 名前以外の検索語]。対応はバージョンごとに1文字で、
+// 対応するMODローダー（loaders の順）を16進の1桁で表す。
+export function buildModIndex(payload) {
+  const versions = payload.versions;
+  const codes = Object.keys(payload.loaders);
+  if (codes.length > 4) throw new Error("mods.json: MODローダーが5つ以上あるので1桁で表せません");
+  const mods = homeOrder(payload.mods, versions).map((mod) => {
+    const support = versions.map((version) => codes.reduce((bits, code, i) => bits | ((mod[version.key] || []).includes(code) ? 1 << i : 0), 0).toString(16)).join("");
+    const words = [...asList(mod.aliases), ...asList(mod.namespaces), ...Object.values(mod.namespacesByVersion || {}).flat()];
+    const extra = [...new Set(words)].filter((word) => word && word !== mod.id).join(" ");
+    return extra ? [mod.name, mod.id, support, extra] : [mod.name, mod.id, support];
   });
-  if (!rendered.replaced.has("tbody")) throw new Error("home SSR: tbody-target-missing");
-  return rendered.html;
+  const excluded = (payload.excludedMods || []).filter((item) => item?.name).map((item) => [item.name, item.reason || ""]);
+  return { versions: versions.map((version) => version.label), loaders: codes.map((code) => payload.loaders[code].label), mods, excluded };
+}
+
+let HERO = null;
+export function setHeroPhrases(phrases) {
+  HERO = phrases;
+}
+function heroField() {
+  const layer = (cls, cell) => HERO.rows.map((row) => `<div class="line" style="margin-left:${row.offset}em">${row.items.map((item) => `<span style="width:${item.width}em">${cell(item)}</span>`).join("")}</div>`).join("");
+  const en = layer("en", (item) => escapeHTML(item.en));
+  const ja = layer("ja", (item) => `<i style="font-size:${item.size}em;letter-spacing:${item.track}em;--s:${item.size}">${escapeHTML(item.ja)}</i>`);
+  return `<div class="en">${en}</div><div class="ja"><div style="opacity:0">${ja}</div></div>`;
+}
+
+const HOME_ROWS = 50;
+function renderHomeHTML(payload, derived, template) {
+  const versions = payload.versions;
+  // 最初に選んでおくのは、対応MODがいちばん多いバージョン
+  const current = versions.reduce((best, version) => derived.modsByVersion.get(version.key).length > derived.modsByVersion.get(best.key).length ? version : best);
+  const ordered = homeOrder(payload.mods, versions);
+  const rows = ordered.filter((mod) => mod[current.key]?.length).slice(0, HOME_ROWS);
+  const supported = derived.supportedLoadersByVersion.get(current.key);
+  const all = `<a class="ver" href="/#supportedMods"><b>すべて</b>${formatInteger(ordered.length)} MOD</a>`;
+  const parts = {
+    FONTS: FONT_LINKS,
+    HEADER: siteHeader(false),
+    PHRASES: heroField(),
+    VERSIONS: all + versionLinks(payload, derived, current.key),
+    LOADERS: `<button class="tab" type="button" aria-pressed="true">すべて</button>${Object.entries(payload.loaders).map(([code, loader]) => `<button class="tab" type="button" aria-pressed="false" data-loader="${escapeHTML(loader.label)}"${supported.has(code) ? "" : " disabled"}>${escapeHTML(loader.label)}</button>`).join("")}`,
+    ROWS: rows.map((mod) => `<li><a class="row" href="/mods/${encodeURIComponent(mod.id)}/"><b>${escapeHTML(mod.name)}</b><span>${escapeHTML(mod[current.key].map((code) => payload.loaders[code]?.label || code).join("、"))}</span></a></li>`).join(""),
+    FOOTER: siteFooter(),
+  };
+  let html = template;
+  for (const [name, value] of Object.entries(parts)) {
+    if (!html.includes(`<!--${name}-->`)) throw new Error(`index.html に <!--${name}--> がありません`);
+    html = html.replace(`<!--${name}-->`, () => value);
+  }
+  // 構造化データに最新版の番号と日付を入れる
+  return html.replace(/(<script type="application\/ld\+json" id="ldJson">)([\s\S]*?)(<\/script>)/, (_, open, source, close) => {
+    const data = JSON.parse(source);
+    data.softwareVersion = payload.release?.version;
+    data.datePublished = data.dateModified = payload.release?.date;
+    return `${open}${escapeScriptJSON(JSON.stringify(data))}${close}`;
+  });
 }
 
 function render404HTML() {
@@ -1405,7 +1161,7 @@ function render404HTML() {
     description: "ページが見つかりません",
     canonical: null,
     robots: "noindex,follow",
-    body: `<main class="page"><div class="panel"><h1>ページが見つかりません</h1><p class="lead">お探しのページは移動したか、削除された可能性があります。</p><a class="button" href="/#supportedMods">対応MOD一覧へ</a></div></main>`,
+    body: `<div class="page-head"><h1>ページが見つかりません</h1><p class="lede">お探しのページは移動したか、削除された可能性があります。</p></div><a class="button" href="/#supportedMods">対応MOD一覧へ</a>`,
   });
 }
 
@@ -1441,6 +1197,7 @@ export function prerenderSite(payload, homeTemplateHTML) {
   // v6 と同じ順: normalize → derived → JSON.stringify
   put("api/release-data.json", JSON.stringify(payload));
   put("api/badge-stats.json", JSON.stringify(buildBadgeStats(payload)));
+  put("api/mods.json", JSON.stringify(buildModIndex(payload)));
   put("sitemap.xml", buildSitemapData(payload, derived).xml);
   put("guide/minecraft-mod-japanese/index.html", renderGuidePage(payload));
   put("guide/troubleshooting/index.html", renderTroubleshootPage(payload));

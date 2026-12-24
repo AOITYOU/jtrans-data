@@ -28,11 +28,10 @@ import { basename, dirname, extname } from "node:path";
 import * as esbuild from "esbuild";
 
 const SOURCES = {
-  palette: "src/assets/palette.css",
-  app: "src/assets/app.js",
-  site: "src/assets/site.css",
-  seo: "src/assets/seo-pages.css",
-  ui: "src/assets/ui.js",
+  base: "src/assets/base.css",
+  home: "src/assets/home.css",
+  pages: "src/assets/pages.css",
+  homeJs: "src/assets/home.js",
 };
 
 const IMAGE_SOURCES = {
@@ -109,10 +108,9 @@ await writeFile(
 );
 
 let html = (await readFile("src/index.html", "utf8"))
-  .replaceAll("__ASSET_PALETTE_CSS__", manifest.palette)
-  .replaceAll("__ASSET_SITE_CSS__", manifest.site)
-  .replaceAll("__ASSET_APP_JS__", manifest.app)
-  .replaceAll("__ASSET_UI_JS__", manifest.ui);
+  .replaceAll("__ASSET_BASE_CSS__", manifest.base)
+  .replaceAll("__ASSET_HOME_CSS__", manifest.home)
+  .replaceAll("__ASSET_HOME_JS__", manifest.homeJs);
 for (const [key, placeholder] of Object.entries(IMAGE_PLACEHOLDERS)) {
   html = html.replaceAll(placeholder, manifest[key]);
 }
@@ -123,7 +121,7 @@ await writeFile("dist/index.html", html);
 console.log(`  src/index.html             -> dist/index.html (${kb(Buffer.byteLength(html))})`);
 
 // ---- v7: release-data からの静的生成 ----
-const { DATA_URL, prerenderSite, setAssetManifest, setIndexAllowlist, setModSamples, setModpackSamples } = await import("../src/render.mjs");
+const { DATA_URL, prerenderSite, setAssetManifest, setIndexAllowlist, setModSamples, setModpackSamples, setHeroPhrases } = await import("../src/render.mjs");
 setAssetManifest(manifest);
 // 検索に出すMODページの一覧（src/seo-index-mods.json）。無ければ全MODを従来どおり判定する。
 try {
@@ -147,6 +145,8 @@ try {
 } catch {
   setModpackSamples(null);
 }
+
+setHeroPhrases(JSON.parse(await readFile("src/hero-phrases.json", "utf8")));
 
 async function loadReleaseDataText() {
   const localFile = process.env.JTRANS_DATA_FILE ||
