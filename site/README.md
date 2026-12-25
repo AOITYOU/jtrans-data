@@ -62,6 +62,12 @@ MODページは全件生成するが、Google検索に出す（index・サイト
   2026-12-25 は、対訳が6組以上ある人気MOD（Modrinthのダウンロード数と知名度で選定）を24件足した。
 - 2026-12-22 から、上の一覧にあっても「翻訳例」が5件未満のMODページは `noindex`（`render.mjs` の `MIN_INDEX_SAMPLES`）。
 
+## MODの表示名
+
+`Bakingdelight` のようにつながった名前は、`src/mod-names.json` の正式名で見せる（release-data は変えない）。
+リリースのたびに `python3 scripts/names/make_names.py` で作り直す。Modrinth の題名と綴りが同じで、区切りや大文字だけが違うものに限る。
+そのあと `scripts/readings/make_readings.py` で、増えた単語の読みを足す。
+
 ## 翻訳例（MODページ）
 
 MODページの「翻訳例」と「翻訳の内訳」は `src/mod-samples.json` から作る。

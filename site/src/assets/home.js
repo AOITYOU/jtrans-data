@@ -308,8 +308,8 @@ import { press, refresh } from "./tabs.js";
       follow = 0;
       if (whole) [tx, ty, to] = [x.v, y.v, 1];
       else if (tour.length && (still.matches || wait > 1.4) && p < 0.05) {
-        while (stop < tour.length && !held && tour[stop].y < top + 0.6 * em) stop += 1;
-        const word = tour[stop];
+        while (!still.matches && stop < tour.length && !held && tour[stop].y < top + 0.6 * em) stop += 1;
+        const word = tour[still.matches ? 0 : stop];
         if (still.matches) {
           [tx, ty, to] = [readFrom(word), word.y, 1];
           caption(word);

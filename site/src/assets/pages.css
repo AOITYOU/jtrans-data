@@ -21,6 +21,9 @@
 }
 .panel > * { grid-column: 2; min-width: 0; }
 .panel > .section-head { grid-column: 1; grid-row: 1 / span 30; }
+@media (min-width: 900px) and (max-width: 1199px) {
+  .panel { --side: 220px; }
+}
 .section-head h2 { font-size: clamp(22px, 1.95vw, 32px); font-weight: 500; line-height: 1.45; }
 .section-head p { margin-top: 8px; color: var(--ink-3); }
 .panel p + p { margin-top: 14px; }

@@ -16,6 +16,8 @@ import { splitWords, isAcronym } from "./src/readings.mjs";
 const { mods } = JSON.parse(readFileSync("../jtrans-release-data.json", "utf8"));
 const table = JSON.parse(readFileSync("src/word-readings.json", "utf8"));
 const { shaders } = JSON.parse(readFileSync("src/shaders.json", "utf8"));
+const names = JSON.parse(readFileSync("src/mod-names.json", "utf8"));
+mods.forEach((mod) => { mod.name = names[mod.id] || mod.name; });
 const words = [...mods, ...shaders].flatMap((mod) => splitWords(mod.name, table)).filter((word) => /^[a-z']{2,}$/i.test(word) && !isAcronym(word));
 console.log(JSON.stringify(words.map((word) => word.toLowerCase().replaceAll("'", ""))));
 """

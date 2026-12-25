@@ -184,9 +184,11 @@ async function loadReleaseDataText() {
 
 const payload = JSON.parse(await loadReleaseDataText());
 const LOADERS = Object.keys(payload.loaders || {});
+// つながって読みにくい名前は正式名で見せる（scripts/names/make_names.py で作る）
+const NAMES = JSON.parse(await readFile("src/mod-names.json", "utf8"));
 // MOD名の前後の空白（例: " Integrated Dungeons and Structures"）がtitleや見出しに出ないようにする。
 for (const mod of Array.isArray(payload.mods) ? payload.mods : []) {
-  if (mod && typeof mod.name === "string") mod.name = mod.name.trim();
+  if (mod && typeof mod.name === "string") mod.name = NAMES[mod.id] || mod.name.replace(/\s+/g, " ").trim();
   // MODローダーの並びを、どのページでも同じ順にそろえる
   for (const { key } of payload.versions || []) {
     if (Array.isArray(mod?.[key])) mod[key].sort((a, b) => LOADERS.indexOf(a) - LOADERS.indexOf(b));
