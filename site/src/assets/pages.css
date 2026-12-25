@@ -79,7 +79,6 @@ table + details { margin-top: 0; }
 }
 .ver .mark { view-transition-name: mark; position: absolute; left: 0; top: calc(var(--ver-h) / 2 - 20px); width: 40px; height: 40px; }
 .landing .tabs { margin-bottom: 18px; }
-.landing .rows li { content-visibility: auto; contain-intrinsic-size: auto 67px; }
 .find { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 26px; }
 .find .search { min-width: 0; }
 .find .button { flex: none; }

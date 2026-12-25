@@ -1,5 +1,6 @@
 /* トップページ：検索・バージョン切り替え・一覧と、冒頭の紋の動き。
    一覧のデータは /api/mods.json（ビルド時に作る軽い一覧）。 */
+import { endless } from "./endless.js";
 import { press, refresh } from "./tabs.js";
 
 (() => {
@@ -12,17 +13,17 @@ import { press, refresh } from "./tabs.js";
   };
 
   /* ---------- 一覧 ---------- */
-  const PAGE = 50;
+  const PAGE = 50, STEP = 100;   // はじめに出す件数と、下へ進むたびに足す件数
   const STORE = "jtrans-env";
   const vers = [...document.querySelectorAll(".ver")];
   const tabs = [...document.querySelectorAll(".filters .tabs .tab")];
   const versions = vers.slice(1).map((ver) => ver.dataset.version);
   const loaders = tabs.slice(1).map((tab) => tab.dataset.loader);
-  const search = $("search"), rows = $("rows"), more = $("more"), none = $("none"), near = $("near"), excluded = $("excluded");
+  const search = $("search"), rows = $("rows"), none = $("none"), near = $("near"), excluded = $("excluded");
   const others = $("others"), otherRows = $("otherRows"), shaders = $("shaders"), shaderRows = $("shaderRows"), fresh = $("fresh"), live = $("live");
   // v・l は並び順の番号。-1 は「すべて」
   const state = { q: "", v: vers.findIndex((ver) => ver.hasAttribute("aria-current")) - 1, l: -1, fresh: false, n: PAGE };
-  let data = null, back = null;
+  let data = null, back = null, hits = [];
   let turn = 0;
 
   // カタカナの書き方の違い（ディライト／デライト、メイド／メード、ヴ／ブ、っ・ーの有無など）をそろえる
@@ -86,6 +87,12 @@ import { press, refresh } from "./tabs.js";
     try { localStorage.setItem(STORE, mc); } catch { /* 保存できない環境 */ }
   };
 
+  const extend = endless(rows, () => {
+    rows.append(...hits.slice(state.n, state.n + STEP).map((mod) => row(mod, state.v, state.l)));
+    state.n = Math.min(state.n + STEP, Math.max(hits.length, PAGE));
+    return state.n < hits.length;
+  });
+
   const draw = () => {
     mark();
     if (!data) return;
@@ -108,8 +115,9 @@ import { press, refresh } from "./tabs.js";
     }
     if (state.fresh) found = found.filter((mod) => mod[5]);
     const hit = found.filter((mod) => has(mod, state.v, state.l));
+    hits = hit;
     rows.replaceChildren(...hit.slice(0, state.n).map((mod) => row(mod, state.v, state.l)));
-    more.hidden = hit.length <= state.n;
+    extend();
 
     // 選んだバージョンやMODローダーにないものは、別枠で出す
     const rest = word || state.fresh ? found.filter((mod) => !has(mod, state.v, state.l)) : [];
@@ -149,7 +157,7 @@ import { press, refresh } from "./tabs.js";
   state.l = loaders.indexOf(params.get("loader"));
   state.fresh = Boolean(fresh) && params.get("new") === "1";
   state.q = search.value = params.get("q") || "";
-  // MODのページから戻ったときは、「もっと見る」で広げた件数とスクロール位置も戻す
+  // MODのページから戻ったときは、出していた件数とスクロール位置も戻す
   if (history.state?.n) {
     state.n = history.state.n;
     back = history.state.y;
@@ -164,13 +172,6 @@ import { press, refresh } from "./tabs.js";
   });
   tabs.forEach((tab, i) => tab.addEventListener("click", () => change({ l: i - 1 })));
   fresh?.addEventListener("click", () => change({ fresh: !state.fresh }));
-  more.addEventListener("click", () => {
-    const from = state.n;
-    state.n += PAGE;
-    draw();
-    refresh(...[...rows.children].slice(from));
-    if (more.hidden) rows.children[from]?.firstElementChild.focus({ preventScroll: true });
-  });
   vers.forEach((ver, i) => ver.addEventListener("click", (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
     event.preventDefault();
