@@ -6,7 +6,7 @@
   font-size: clamp(36px, 5vw, 84px);
   font-weight: 300;
   line-height: 1.2;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.06em;
   overflow-wrap: anywhere;
 }
 .lede { max-width: 42em; margin-top: 20px; color: var(--ink-2); font-size: 18px; }
@@ -24,13 +24,13 @@
 @media (min-width: 900px) and (max-width: 1199px) {
   .panel { --side: 220px; }
 }
-.section-head h2 { font-size: clamp(22px, 1.95vw, 32px); font-weight: 500; line-height: 1.45; }
+.section-head h2 { font-size: clamp(22px, 1.95vw, 32px); font-weight: 700; line-height: 1.45; }
 .section-head p { margin-top: 8px; color: var(--ink-3); }
 .panel p { text-wrap: pretty; }
 .panel p + p { margin-top: 14px; }
 .panel > .button { justify-self: start; margin-top: 24px; }
 .panel .note { margin-top: 20px; color: var(--ink-3); font-size: 15px; }
-code { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; }
+code { padding: 0 6px 2px; background: var(--fill); font: inherit; overflow-wrap: anywhere; }
 pre { margin: 20px 0; padding: 16px 20px; overflow-x: auto; background: var(--fill); }
 
 .panel > .rows li:first-child .row { padding-top: 0; border-top: 0; }
@@ -105,7 +105,7 @@ p + .steps { margin-top: 28px; }
 .steps li:first-child { padding-top: 0; border-top: 0; }
 .steps li::before { content: counter(step); font-size: 48px; font-weight: 300; line-height: 1.2; }
 .apps > details:first-child > summary { padding-top: 0; border-top: 0; }
-.apps summary { font-size: 20px; font-weight: 500; }
+.apps summary { font-size: 20px; font-weight: 700; }
 .apps .steps { margin-top: 10px; }
 .apps details > :last-child { margin-bottom: 32px; }
 kbd { padding: 1px 7px; border: 1px solid var(--line); font: inherit; font-size: 0.88em; }
@@ -130,7 +130,7 @@ kbd { padding: 1px 7px; border: 1px solid var(--line); font: inherit; font-size:
 .compare-stage:has(.compare-range:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
 .compare figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 10px; }
 .compare figcaption span { color: var(--ink-3); }
-.faq dt { font-size: 20px; font-weight: 500; line-height: 1.6; }
+.faq dt { font-size: 20px; font-weight: 700; line-height: 1.6; }
 .faq dd { margin-top: 6px; color: var(--ink-2); }
 .faq dd + dt { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
 
@@ -154,9 +154,9 @@ kbd { padding: 1px 7px; border: 1px solid var(--line); font: inherit; font-size:
 .state:not(:empty) { margin-top: 28px; font-size: 20px; }
 #result { scroll-margin-top: var(--head); outline: 0; }
 .tabs + .tabs { margin-top: 20px; }
-.total { font-size: clamp(24px, 2.37vw, 38px); font-weight: 500; line-height: 1.5; }
+.total { font-size: clamp(24px, 2.37vw, 38px); font-weight: 700; line-height: 1.5; }
 .found { margin-top: 56px; }
-.found h2 { font-size: 22px; font-weight: 500; }
+.found h2 { font-size: 22px; font-weight: 700; }
 .found .note { margin: 4px 0 16px; }
 .found .button { margin-top: 20px; }
 .found + .found:has(details) { margin-top: 32px; }

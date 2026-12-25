@@ -433,6 +433,11 @@ import { press, refresh } from "./tabs.js";
     wake();
   };
   addEventListener("resize", again);
-  document.fonts?.ready.then(again);
+  // 書体はあとから届き、字も書き足される。横幅が変わったときだけ測り直す
+  let width = 0, due = 0;
+  const line = field.querySelector(".line") ?? field;
+  const refit = () => { due = 0; const now = line.scrollWidth; if (now !== width) { width = now; again(); } };
+  document.fonts?.ready.then(refit);
+  document.fonts?.addEventListener("loadingdone", () => { due ||= setTimeout(refit, 120); });
   wake();
 })();

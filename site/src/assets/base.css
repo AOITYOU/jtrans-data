@@ -10,18 +10,17 @@
   color-scheme: light;
   --bg: #ffffff;
   --ink: #111111;
-  --ink-2: #444444;
-  --ink-3: #666666;
+  --ink-2: #2c2c2c;
+  --ink-3: #4a4a4a;
   --pale: #8c8c8c;
   --line: #dcdcdc;
   --fill: #f0f0f0;
   --fill-2: #e4e4e4;
   --beni: #c50413;
 
-  /* 欧文・数字は Hanken Grotesk、和文は Zen Kaku Gothic New。
-     等幅はファイル名や翻訳キーだけ */
-  --sans: "Hanken Grotesk", "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
-  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, Menlo, monospace;
+  /* 書体は ぷの字。--punoji は ぷ.com の live.js が入れ、届くまでは次の書体で出る。
+     太さは1種類なので、見出しは太字指定でブラウザに太らせる */
+  --sans: var(--punoji, "Hiragino Sans"), "Hiragino Sans", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
 
   --head: 76px;
   --gutter: clamp(20px, 3.34vw, 64px);
@@ -45,13 +44,16 @@ body {
   color: var(--ink);
   background: var(--bg);
   font-family: var(--sans);
+  font-size-adjust: 0.55;   /* ぷの字は枠に対して小さいので、小文字の高さをそろえて広げる */
   font-size: 16px;
   line-height: 1.75;
+  letter-spacing: -0.02em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 a { color: inherit; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 h1, h2, h3, p, dl, dd, ol, ul, figure { margin: 0; }
+h1, h2, h3, .total { letter-spacing: -0.05em; }
 h1, h2, h3, dt, .lede, .total, .steps li { word-break: auto-phrase; }
 .keep, .foot p span { white-space: nowrap; }
 button, input { font: inherit; color: inherit; }
@@ -269,7 +271,7 @@ details > :last-child { margin-bottom: 20px; }
   .tab { padding: 8px 0 10px; }
   .search { height: 60px; font-size: 20px; }
   .ver { display: block; height: auto; padding: 0; font-size: 15px; line-height: 1.6; }
-  .ver b { display: block; font-size: 34px; line-height: 40px; }
+  .ver b { display: block; font-size: 32px; line-height: 40px; }
   .foot { margin-top: 80px; }
 }
 @media (max-width: 700px) {
@@ -285,9 +287,13 @@ details > :last-child { margin-bottom: 20px; }
 }
 @media (max-width: 380px) {
   .menu { font-size: min(13px, 3.6vw); }
-  .ver b { font-size: min(34px, 9.2vw); }
+  .ver b { font-size: min(32px, 8.2vw); }
   .mast .wrap { gap: 12px; }
   .brand { gap: 8px; font-size: min(15px, 4.3vw); }
   .brand img { width: 26px; height: 26px; }
   .mast nav .download { padding: 7px 10px; font-size: 14px; }
+}
+@media (max-width: 480px) {
+  .brand { font-size: min(14px, 3.6vw); }
+  .mast nav .download { padding: 10px min(12px, 3vw); font-size: min(14px, 3.7vw); }
 }
