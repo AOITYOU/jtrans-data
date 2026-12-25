@@ -72,6 +72,10 @@ for (const source of Object.values(IMAGE_SOURCES)) {
 }
 
 const manifest = {};
+// <head> に直接書き込む読み込み用のコードと、先に読む仮の漢字
+const font = await esbuild.build({ entryPoints: ["src/assets/font.js"], minify: true, write: false, target: ["es2022", "chrome111", "firefox111", "safari16"] });
+manifest.fontJs = font.outputFiles[0].text.trim();
+manifest.kanji = (await readFile("src/assets/kanji.css", "utf8")).match(/url\(([^)]+)\)/)[1];
 for (const [key, source] of Object.entries(SOURCES)) {
   const ext = extname(source);
   const raw = await readFile(source);
@@ -81,6 +85,7 @@ for (const [key, source] of Object.entries(SOURCES)) {
     bundle: true,   // tabs.js など共通の部品を取り込む
     format: ext === ".js" ? "iife" : undefined,
     write: false,
+    external: ["/fonts/*"],   // static/fonts/ をそのまま指す
     legalComments: "none",
     loader: { ".css": "css", ".js": "js" },
     target: ["es2022", "chrome111", "firefox111", "safari16"],

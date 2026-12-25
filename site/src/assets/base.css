@@ -1,3 +1,4 @@
+@import "./kanji.css";
 /* =========================================================
    jtrans 公式サイト — 全ページ共通の土台
    色の役割:
@@ -18,9 +19,9 @@
   --fill-2: #e4e4e4;
   --beni: #c50413;
 
-  /* 書体は ぷの字。--punoji は ぷ.com の live.js が入れ、届くまでは次の書体で出る。
+  /* 書体は ぷの字。--puno は font.js が入れる。つながらないときは次の書体で出る。
      太さは1種類なので、見出しは太字指定でブラウザに太らせる */
-  --sans: var(--punoji, "Hiragino Sans"), "Hiragino Sans", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  --sans: var(--puno, "Hiragino Sans"), "Hiragino Sans", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
 
   --head: 76px;
   --gutter: clamp(20px, 3.34vw, 64px);
@@ -53,6 +54,8 @@ body {
 }
 a { color: inherit; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 h1, h2, h3, p, dl, dd, ol, ul, figure { margin: 0; }
+/* 書体がそろうまで、文字だけを出さない（色は子の要素にも引き継がれる） */
+.wait body { -webkit-text-fill-color: transparent; }
 h1, h2, h3, .total { letter-spacing: -0.05em; }
 h1, h2, h3, dt, .lede, .total, .steps li { word-break: auto-phrase; }
 .keep, .foot p span { white-space: nowrap; }
@@ -257,6 +260,10 @@ details > :last-child { margin-bottom: 20px; }
   @view-transition { navigation: auto; }
   ::view-transition-old(root),
   ::view-transition-new(root) { animation-duration: 0.18s; }
+  /* 書体がそろうまでは、前のページを見せておく */
+  .wait::view-transition-group(*),
+  .wait::view-transition-old(*),
+  .wait::view-transition-new(*) { animation-play-state: paused; }
 }
 
 @media (max-width: 1080px) {

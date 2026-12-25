@@ -330,7 +330,7 @@ import { press, refresh } from "./tabs.js";
           held += dt;
           if (held > BREAK) held = stop = 0;
         }
-      } else wait += dt;
+      } else wait += document.documentElement.classList.contains("wait") ? 0 : dt;
     }
     if (grow.v > 0.02) to = 1;   // 輪が大きいうちは紋を閉じない
     to *= clamp(1 - p * 3);
