@@ -1004,6 +1004,34 @@ function renderCheckPage(payload) {
   });
 }
 
+// 導入ガイドの手順。ボタンの名前は2026-12に各アプリの公式の説明と翻訳ファイルで確認した
+const JAR = '<a href="https://www.curseforge.com/minecraft/mc-mods/jtrans" target="_blank" rel="noopener noreferrer">CurseForge</a>から、最新のjtransをダウンロードする';
+const INSTALL = [
+  ["CurseForgeアプリ", [
+    '<a href="https://www.curseforge.com/minecraft/mc-mods/jtrans" target="_blank" rel="noopener noreferrer">CurseForgeのjtransのページ</a>を開き、「Install」を押す',
+    "アプリが開いたら、遊んでいるプロファイルを選ぶ",
+    "「Play」を押して起動する",
+  ], "配布されているMODパックに入れるときは、先に「Play」の横の「︙」→「Profile Options」を開き、「Allow content management for this profile」にチェックを入れます。チェックを入れている間は、MODパックを更新できません。"],
+  ["Prism Launcher", [
+    JAR,
+    "遊んでいる起動構成を選び、「編集」（Edit）を押す",
+    "「Mod」（Mods）の「ファイルを追加」（Add File）で、ダウンロードしたファイルを選ぶ",
+    "起動する",
+  ]],
+  ["Modrinth App", [
+    JAR,
+    "遊んでいるインスタンスを開き、「Play」の横の「︙」→「フォルダーを開く」（Open folder）を押す",
+    "<code>mods</code> フォルダに、ダウンロードしたファイルを入れる",
+    "「Play」を押して起動する",
+  ], "jtransはModrinthでは配布していないので、アプリの中で検索しても出てきません。"],
+  ["Minecraft公式ランチャー", [
+    JAR,
+    "次のフォルダを開く<br>Windows：<kbd>Windows</kbd>＋<kbd>R</kbd> を押し、<code>%appdata%\\.minecraft</code> と入力してEnterを押す<br>Mac：Finderの「移動」→「フォルダへ移動」で、<code>~/Library/Application Support/minecraft</code> と入力する",
+    "<code>mods</code> フォルダに、ダウンロードしたファイルを入れる。なければ <code>mods</code> という名前で作る",
+    "ランチャーで、ForgeやFabricなどを入れた起動構成を選んで起動する",
+  ], "起動構成でゲームディレクトリを変えているときは、そのフォルダの中の <code>mods</code> に入れます。"],
+];
+
 // jtransの設定画面で、MODごとに翻訳を止める手順。画面の文言は jar の com.jtrans.control.NativeGui に合わせる
 function disableSteps(name = "") {
   const search = name ? `「${escapeHTML(name)}」と入力し` : "止めたいMODの名前を入力し";
@@ -1048,7 +1076,7 @@ function renderGuidePage(payload) {
   const modCount = Number.isFinite(payload.stats?.modCount) ? payload.stats.modCount : (payload.mods || []).length;
   const versions = (payload.versions || []).map((v) => v.label).filter(Boolean);
   const canonical = "https://jtrans.aoiserver.com/guide/minecraft-mod-japanese/";
-  const description = `Minecraft MODを日本語化する方法とjtransの入れ方。${formatInteger(modCount)}件の対応MOD、翻訳の前後比較、誤訳の報告先をまとめています。`;
+  const description = `Minecraft MODを日本語化する方法を、CurseForgeアプリ、Prism Launcher、Modrinth App、公式ランチャーごとに説明します。翻訳MOD「jtrans」を入れると、対応する${formatInteger(modCount)}件のMODが日本語になります。`;
   const download = "https://www.curseforge.com/minecraft/mc-mods/jtrans";
   const comments = "https://www.curseforge.com/minecraft/mc-mods/jtrans/comments";
   const samples = [
@@ -1061,12 +1089,14 @@ function renderGuidePage(payload) {
     .filter((note) => typeof note === "string" && note.trim());
   const body = `${crumbs(["導入ガイド"])}
     <div class="page-head"><h1>Minecraft MODを日本語化する方法</h1></div>
-    <section class="panel"><div class="section-head"><h2>入れ方</h2></div><ol class="steps"><li><span><a href="${download}" target="_blank" rel="noopener noreferrer">CurseForge</a>から、最新のjtransをダウンロード</span></li><li><span><code>.jar</code> ファイルを <code>mods</code> フォルダに入れる</span></li><li><span>Minecraftを起動する（jtrans側の設定は不要）</span></li></ol><p class="note">jtransは1つのファイルで、対応しているすべてのバージョンとMODローダーに使えます。翻訳だけを入れるMODなので、遊びたいMOD本体と、その前提MODは別に入れてください。</p><p class="note">日本語にならないときは<a href="/guide/troubleshooting/">確認ポイント</a>を見てください。</p></section>
+    <section class="panel"><div class="section-head"><h2>入れ方</h2><p>使っているアプリを選んでください</p></div><div class="apps">${INSTALL.map(([app, steps, note], i) => `<details${i ? "" : " open"}><summary>${app}</summary><ol class="steps">${steps.map((step) => `<li><span>${step}</span></li>`).join("")}</ol>${note ? `<p class="note">${note}</p>` : ""}</details>`).join("")}</div><p class="note">どの手順でも、入れるファイルは同じです。jtransは1つのファイルで、対応しているすべてのバージョンとMODローダーに使えます。</p></section>
+    <section class="panel"><div class="section-head"><h2>jtransのほかに必要なもの</h2></div><p>jtransは翻訳だけを入れるMODです。遊びたいMOD本体と、その前提MODは別に入れてください。</p><p>Fabricで使うときは、Fabric APIも必要です。</p></section>
+    <section class="panel"><div class="section-head"><h2>起動したら</h2></div><p>タイトル画面の「設定」→「言語」で、日本語を選んでください。jtrans側の設定はいりません。</p><p>日本語にならないときは、<a href="/guide/troubleshooting/">確認ポイント</a>を見てください。</p></section>
     ${compare ? `<section class="panel"><div class="section-head"><h2>翻訳の前後比較</h2></div><div>${compare}</div></section>` : ""}
     <section class="panel"><div class="section-head"><h2>報告・要望</h2></div><p>誤訳・未翻訳の報告や、対応してほしいMODの要望は、CurseForgeのコメント欄へ。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。元のMOD作者への問い合わせはご遠慮ください。</p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く</a>${untranslated.length ? `<details><summary>意図的に翻訳していないもの</summary><ul class="notes">${untranslated.map((note) => `<li>${escapeHTML(normalizeJtransBrand(note))}</li>`).join("")}</ul></details>` : ""}</section>
     <section class="panel"><div class="section-head"><h2>よくある質問</h2></div><dl class="faq"><dt>一覧にない環境でも使えますか？</dt><dd>言語ファイルの翻訳は、一覧にない環境でも反映される場合があります。ただしMOD側の更新で一部が英語に戻ることがあり、ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。</dd><dt>すべての英語が日本語になりますか？</dt><dd>MODの作りによっては、独自の画面や動的な表示に英語が残る場合があります。</dd><dt>MODパックのクエストも日本語になりますか？</dt><dd>対応しているMODパックでは、クエスト文や独自の画面も日本語になります。<a href="/modpacks/">対応MODパックの一覧</a>から確認できます。</dd><dt>対応MODを探すには？</dt><dd><a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）から確認できます。</dd></dl></section>`;
   return renderShell({
-    title: "Minecraft MOD 日本語化ガイド - jtransの入れ方と報告窓口",
+    title: "Minecraft MODを日本語化する方法 | アプリ別の入れ方 - jtrans",
     description,
     canonical,
     body,

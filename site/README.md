@@ -62,6 +62,11 @@ MODページは全件生成するが、Google検索に出す（index・サイト
   2026-12-25 は、対訳が6組以上ある人気MOD（Modrinthのダウンロード数と知名度で選定）を24件足した。
 - 2026-12-22 から、上の一覧にあっても「翻訳例」が5件未満のMODページは `noindex`（`render.mjs` の `MIN_INDEX_SAMPLES`）。
 
+## 導入ガイドの手順
+
+アプリごとの手順は `render.mjs` の `INSTALL`。ボタンの名前は2026-12に各アプリの公式の説明・翻訳ファイルで確認した。
+アプリの画面が変わったら、ここを直す。
+
 ## MODの表示名
 
 `Bakingdelight` のようにつながった名前は、`src/mod-names.json` の正式名で見せる（release-data は変えない）。
