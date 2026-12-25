@@ -617,5 +617,33 @@
 "yungs-better-strongholds",
 "yuushya-modelling",
 "zombie-awareness"
-]
+],
+"added": {
+  "2026-12-25": [
+    "botania",
+    "tinkers-construct",
+    "supplementaries",
+    "waystones",
+    "alexs-mobs",
+    "occultism",
+    "deeper-and-darker",
+    "lootr",
+    "dungeons-and-taverns",
+    "lets-do-vinery",
+    "lets-do-herbalbrews",
+    "lets-do-farm-charm",
+    "lets-do-meadow",
+    "create-crafts-and-additions",
+    "friends-and-foes",
+    "mowzies-mobs",
+    "better-archeology",
+    "kaleidoscope-cookery",
+    "pixelmon",
+    "exposure",
+    "iron-furnaces",
+    "mutant-monsters",
+    "ends-delight",
+    "malum"
+  ]
+}
 }

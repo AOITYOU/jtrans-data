@@ -768,13 +768,18 @@ function renderModPage(payload, mod, derived) {
   const disableNs = Array.from(new Set(versions.flatMap((version) => modNamespacesForVersion(mod, version.key)))).filter((ns) => ns && ns !== "minecraft").join(",");
   const sampleData = modSamples(mod);
   const samples = Array.isArray(sampleData?.samples) ? sampleData.samples : [];
-  const exampleNames = samples.filter((entry) => entry.kind !== "説明文").slice(0, 2).map((entry) => `「${entry.ja}」`).join("");
-  // 検索結果に出る説明文。翻訳例があるときは実際の訳を入れて、ページごとに中身が違うようにする。
-  const description = exampleNames
-    ? `${modName}を日本語化するには、翻訳MOD「jtrans」を一緒に入れるだけ。${exampleNames}など${formatInteger(sampleData.keys)}件の訳を収録。Minecraft ${versionText}${loaderNames.length ? `（${loaderNames.join(" / ")}）` : ""}に対応。`
-    : `${modName}を日本語化するには、翻訳MOD「jtrans」を一緒に入れるだけ。Minecraft ${versionText}${loaderNames.length ? `（${loaderNames.join(" / ")}）` : ""}に対応。バージョンごとの翻訳方式と翻訳項目数も確認できます。`;
   // 原文との組みが作れない（少なすぎる）MODは、日本語だけを載せる
   const pairs = (MOD_PAIRS[mod.id] || []).map(([en, ja]) => ({ en, ja }));
+  // 検索結果に出る説明文。実際の訳を入れて、ページごとに中身が違うようにする。件数は対応環境の表のいちばん多い版に合わせる
+  const count = Math.max(0, ...supportedVersions.map((version) => versionTranslationKeys(mod, version.key, versions) || 0)) || mod.translationKeys || sampleData?.keys;
+  const brief = pairs.filter((pair) => pair.en.length <= 34 && pair.ja.length <= 18 && !/[「」]/.test(pair.ja)).slice(0, 2);
+  const names = samples.filter((entry) => entry.kind !== "説明文" && entry.ja.length <= 24).slice(0, 2);
+  // 検索結果では120文字ほどで切れるので、大事なことを先に書き、訳の例は最後に置く
+  const where = labels.length ? `（Minecraft ${versionRange || `${labels[0]}〜${labels[labels.length - 1]}のうち${labels.length}バージョン`}に対応）` : "";
+  const shown = brief.length
+    ? `たとえば${brief.map((pair) => `「${pair.en}」は「${pair.ja}」`).join("、")}と訳しています。`
+    : names.length ? `${names.map((entry) => `「${entry.ja}」`).join("")}などの訳を収録しています。` : "";
+  const description = `${modName}の日本語化${where}。翻訳MOD「jtrans」を一緒に入れると、${count > 1 ? `${formatInteger(count)}件の英語` : "表示"}が日本語になります。${shown}`;
   const examples = pairs.length && pairs.length >= Math.min(3, samples.length) ? pairTable(pairs) : `<ul class="examples">${samples.map((entry) => `<li>${escapeHTML(entry.ja)}</li>`).join("")}</ul>`;
   // 種類が分からない訳が半分を超えるときは、内訳を見せても役に立たないので出さない
   const kinds = Array.isArray(sampleData?.breakdown) ? sampleData.breakdown : [];

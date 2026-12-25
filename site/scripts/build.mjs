@@ -132,7 +132,7 @@ setAssetManifest(manifest);
 // 検索に出すMODページの一覧（src/seo-index-mods.json）。無ければ全MODを従来どおり判定する。
 try {
   const allow = JSON.parse(await readFile("src/seo-index-mods.json", "utf8"));
-  setIndexAllowlist(allow.ids);
+  setIndexAllowlist([...allow.ids, ...Object.values(allow.added || {}).flat()]);
 } catch {
   setIndexAllowlist(null);
 }
