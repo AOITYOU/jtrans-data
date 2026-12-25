@@ -200,6 +200,7 @@ import { press, refresh } from "./tabs.js";
 
   /* ---------- 紋 ----------
      紋は画面に一つだけ。冒頭ではのぞき穴、スクロールすると選んだバージョンの印になる。
+     居場所は「冒頭」か「印」のどちらかで、途中では止まらない（pass が 0 か 1 に落ち着く）。
      冒頭での大きさは field の文字の大きさ（em）で決める。 */
   const field = $("field"), ja = field.querySelector(".ja"), jaText = ja.firstElementChild, all = $("all"), pair = $("pair");
   const mon = $("mon"), lens = mon.querySelector("g"), disc = mon.querySelector(".disc"), ring = mon.querySelector(".ring"), petal = mon.querySelector(".petal");
@@ -211,8 +212,9 @@ import { press, refresh } from "./tabs.js";
   const mix = (a, b, k) => a + (b - a) * k;
 
   // 速さを保ったまま目標へ寄せる。time はおおよその所要時間（秒）。動き出しも止まり際も急に変わらない
-  const spring = (v = 0) => ({ v, d: 0 });
+  const spring = (v = 0) => ({ v, d: 0, to: v });
   const pull = (s, to, time, dt) => {
+    s.to = to;
     if (still.matches || (Math.abs(s.v - to) < 1e-3 && Math.abs(s.d) < 1e-3)) {
       s.v = to;
       s.d = 0;
@@ -262,7 +264,7 @@ import { press, refresh } from "./tabs.js";
   const readTo = (word) => word.left + Math.max(word.long - 2.4 * em, word.long / 2);
 
   const x = spring(), y = spring(), open = spring(), grow = spring(), rel = spring(), rot = spring(), pass = spring();
-  let ready = false, whole = false, over = false, mouse = [0, 0], follow = 0;
+  let ready = false, whole = false, over = false, docked = false, mouse = [0, 0], follow = 0;
   let wait = 0, stop = 0, held = 0, start = null, last = 0, raf = 0;
 
   const frame = (now) => {
@@ -272,11 +274,23 @@ import { press, refresh } from "./tabs.js";
     last = now;
     if (!em) measure();
     const box = field.getBoundingClientRect();
-    // ホイールの段差が出ないよう、スクロールの進み具合もなめらかに追う
-    const goal = wide.matches ? smooth(scrollY / (H * 0.78)) : 0;
-    if (!ready) Object.assign(pass, { v: goal, d: 0 });
-    const p = clamp(pull(pass, goal, 0.2, dt));
-    const home = [(wide.matches ? 0.7 : 0.6) * W, 0.5 * H];
+    // 冒頭がほぼ隠れるか、選んだバージョンの数字が画面に入ったら、印のほうへ移る
+    if (wide.matches) {
+      const target = vers[state.v + 1].getBoundingClientRect(), y0 = box.top + scrollY - document.querySelector(".mast").offsetHeight;
+      const gone = (scrollY - y0) / H;
+      docked = docked ? gone > 0.7 || (gone > 0.25 && target.top < innerHeight) : gone > 0.7 || (gone > 0.35 && target.bottom < innerHeight - 8);
+    } else docked = false;
+    const hidden = box.bottom <= 0;
+    if (hidden) Object.assign(grow, { v: whole ? 1 : 0, d: 0, to: whole ? 1 : 0 });   // 見えていない間に切り替えたときは、動きを省く
+    const full = grow.v > 0.995;                                   // 全体が日本語になっている
+    const moving = (!full && grow.v > 0.02) || whole !== full;       // 全体を切り替えている途中
+    // 冒頭を触っている間と切り替えの途中は、冒頭にいる
+    const goal = docked && !hidden && (moving || (over && !full)) ? 0 : docked ? 1 : 0;
+    if (!ready) Object.assign(pass, { v: goal, d: 0, to: goal });
+    const p = clamp(pull(pass, goal, goal ? 0.32 : 0.26, dt));
+    // 少しスクロールしているときは、上部の帯に隠れていない範囲を使う
+    const top = Math.max(0, document.querySelector(".mast").offsetHeight - box.top);
+    const home = [(wide.matches ? 0.7 : 0.6) * W, top > 0 ? Math.min(Math.max(0.5 * H, top + 3 * em), H - 2 * em) : 0.5 * H];
     if (!ready) {
       [x.v, y.v] = home;
       ready = true;
@@ -293,6 +307,7 @@ import { press, refresh } from "./tabs.js";
       follow = 0;
       if (whole) [tx, ty, to] = [x.v, y.v, 1];
       else if (tour.length && (still.matches || wait > 1.4) && p < 0.05) {
+        while (stop < tour.length && !held && tour[stop].y < top + 0.6 * em) stop += 1;
         const word = tour[stop];
         if (still.matches) {
           [tx, ty, to] = [readFrom(word), word.y, 1];
@@ -321,8 +336,8 @@ import { press, refresh } from "./tabs.js";
     pull(x, tx, time, dt);
     pull(y, ty, time, dt);
     pull(open, to, p > 0 ? 0.16 : over ? 0.3 : 0.6, dt);
-    pull(grow, whole ? 1 : 0, whole ? 0.75 : 0.5, dt);
-    const done = whole && grow.v > 0.995;   // 全体が日本語になった
+    if (p < 0.02 || !moving) pull(grow, whole ? 1 : 0, whole ? 0.75 : 0.5, dt);   // 印から冒頭へ戻ってから広げる
+    const done = grow.v > 0.995;
     field.classList.toggle("whole", done);
 
     // 全体を開くときは、いちばん遠い角まで届く大きさにする
@@ -333,7 +348,7 @@ import { press, refresh } from "./tabs.js";
     let cx = box.left + x.v, cy = box.top + y.v, alpha = done ? 0 : 1;
     if (wide.matches) {
       const column = vers[0].getBoundingClientRect(), target = vers[state.v + 1].getBoundingClientRect().top - column.top;
-      if (p < 1) Object.assign(rel, { v: target, d: 0 });
+      if (p < 1) Object.assign(rel, { v: target, d: 0, to: target });
       else pull(rel, target, 0.22, dt);
       pull(rot, turn, 0.3, dt);
       cx = mix(cx, column.left + 20, smooth(p * 1.9));
@@ -346,7 +361,7 @@ import { press, refresh } from "./tabs.js";
 
     ja.style.clipPath = done ? "none" : `circle(${(r + w / 2).toFixed(1)}px at ${(cx - box.left).toFixed(1)}px ${(cy - box.top).toFixed(1)}px)`;
     jaText.style.opacity = done ? 1 : (clamp((opened - 0.15) / 0.6) * clamp(1 - p * 8)).toFixed(3);
-    const o = done ? (p > 0.5 ? 0 : 1) : opened;
+    const o = done ? (p > 0 ? 0 : 1) : opened;
     disc.setAttribute("r", r.toFixed(1));
     disc.setAttribute("opacity", clamp(1 - o * 4).toFixed(3));
     ring.setAttribute("r", (r + w / 2).toFixed(2));
@@ -362,7 +377,7 @@ import { press, refresh } from "./tabs.js";
 
     // 冒頭が見えている間と、印が動いている間だけ描く
     const seen = box.bottom > 0 && p < 1 && (!still.matches || over || whole) && !(done && !over && open.v > 0.999);
-    if (seen || [rot, rel, open, grow, pass].some((s) => Math.abs(s.d) > 0.01)) wake();
+    if (seen || [rot, rel, open, grow, pass].some((s) => s.v !== s.to)) wake();
   };
   function wake() {
     if (raf) return;

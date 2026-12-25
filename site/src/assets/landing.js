@@ -5,7 +5,12 @@
   const start = () => landing.getBoundingClientRect().top + scrollY - document.querySelector(".mast").offsetHeight;
   try {
     const inside = document.referrer.startsWith(`${location.origin}/minecraft/`);
-    if (inside && sessionStorage.getItem(PLACE) && performance.getEntriesByType("navigation")[0]?.type === "navigate") scrollTo(0, start());
+    if (inside && sessionStorage.getItem(PLACE) && performance.getEntriesByType("navigation")[0]?.type === "navigate") {
+      // 文字の読み込みで高さが変わることがあるので、そのあとにも合わせ直す
+      const place = () => scrollTo(0, start());
+      place();
+      document.fonts?.ready.then(() => requestAnimationFrame(() => { if (Math.abs(scrollY - start()) < 300) place(); }));
+    }
     addEventListener("pagehide", () => (scrollY >= start() - 1 ? sessionStorage.setItem(PLACE, "1") : sessionStorage.removeItem(PLACE)));
   } catch { /* 保存できない環境 */ }
 

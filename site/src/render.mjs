@@ -1084,7 +1084,7 @@ const MENU = '<a href="/check/">まとめて調べる</a><a href="/modpacks/">MO
 // トップは紋が冒頭にあるので、上部には置かない（withMark = false）。
 // 幅がせまいときは上部の帯にリンクが入らないので、すぐ下の .menu に並べる
 function siteHeader(withMark) {
-  return `<header class="mast"><div class="wrap"><a class="brand" href="/">${withMark ? `<img src="${ASSETS.jtransMon}" width="30" height="30" alt="">` : ""}All Japanese Translate</a><nav aria-label="メニュー">${MENU}<a class="download" href="${DOWNLOAD}" target="_blank" rel="noopener noreferrer"><span class="long">CurseForgeで</span>ダウンロード</a></nav></div></header><nav class="menu wrap" aria-label="メニュー">${MENU}</nav>`;
+  return `<header class="mast"><div class="wrap"><a class="brand" href="/">${withMark ? `<img src="${ASSETS.jtransMon}" width="30" height="30" alt="">` : ""}All Japanese Translate</a><nav aria-label="メニュー">${MENU}<a class="download" href="${DOWNLOAD}" target="_blank" rel="noopener noreferrer"><span class="long">CurseForgeで</span>ダウンロード</a></nav></div></header><nav class="menu wrap" aria-label="ページ一覧">${MENU}</nav>`;
 }
 function siteFooter() {
   return `<footer class="foot"><div class="wrap"><p>各MODとは独立した非公式の翻訳MODです。<span>© 2026 aoityou</span></p><nav aria-label="フッター">${MENU}<a href="/guide/troubleshooting/">日本語にならないとき</a><a href="${DOWNLOAD}/files/all" target="_blank" rel="noopener noreferrer">更新履歴</a><a href="${DOWNLOAD}/comments" target="_blank" rel="noopener noreferrer">報告・要望</a><a href="https://github.com/AOITYOU/jtrans-data" target="_blank" rel="noopener noreferrer">対応データ</a></nav></div></footer>`;

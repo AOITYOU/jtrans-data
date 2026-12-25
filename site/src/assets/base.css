@@ -52,7 +52,7 @@ body {
 }
 a { color: inherit; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 h1, h2, h3, p, dl, dd, ol, ul, figure { margin: 0; }
-h1, h2, h3, dt, .lede, .steps li { word-break: auto-phrase; }
+h1, h2, h3, dt, .lede, .total, .steps li { word-break: auto-phrase; }
 .keep, .foot p span { white-space: nowrap; }
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }

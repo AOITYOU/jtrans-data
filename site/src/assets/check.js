@@ -146,7 +146,7 @@ import { press, refresh } from "./tabs.js";
     const own = jars.find((jar) => jar.ids.includes("jtrans"));
     const done = [], built = [], left = [], silent = [], failed = [];
     [...jars].sort((a, b) => a.name.localeCompare(b.name, "ja", { numeric: true })).forEach((jar) => {
-      if (jar === own) return;
+      if (jar.ids.includes("jtrans")) return;
       const mod = jar.failed ? null : find(index, jar);
       if (jar.failed) failed.push(row({ name: jar.file }, null, ""));
       else if (mod && covers(mod, v, l)) done.push(row(jar, mod, ""));
