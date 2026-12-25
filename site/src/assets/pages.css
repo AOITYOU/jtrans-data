@@ -43,6 +43,8 @@ tbody a { text-decoration: none; }
 .support td,
 .packs td { font-variant-numeric: tabular-nums; }
 .packs tbody th { font-size: 22px; line-height: 1.5; }
+.packs tbody tr { position: relative; }
+.packs tbody a::after { content: ""; position: absolute; inset: 0; }
 .pairs td { width: 50%; padding-block: 14px; font-size: 18px; line-height: 1.7; overflow-wrap: anywhere; }
 .pairs td[lang="en"] { color: #767676; }
 .examples { padding: 0; list-style: none; }
@@ -58,10 +60,8 @@ table + .breakdown,
 .sources { display: flex; flex-wrap: wrap; gap: 8px; }
 .notes { padding-left: 1.2em; color: var(--ink-2); }
 .panel > * + .notes { margin-top: 20px; }
-summary { padding: 14px 0; border-top: 1px solid var(--line); font-size: 17px; }
 .panel > * + details { margin-top: 32px; }
 table + details { margin-top: 0; }
-details > :last-child { margin-bottom: 20px; }
 
 /* バージョン別 */
 .landing {
@@ -77,8 +77,13 @@ details > :last-child { margin-bottom: 20px; }
   top: calc(var(--head) + 24px);
   align-self: start;
 }
-.ver .mark { position: absolute; left: 0; top: calc(var(--ver-h) / 2 - 20px); width: 40px; height: 40px; }
+.ver .mark { view-transition-name: mark; position: absolute; left: 0; top: calc(var(--ver-h) / 2 - 20px); width: 40px; height: 40px; }
 .landing .tabs { margin-bottom: 18px; }
+.landing .rows li { content-visibility: auto; contain-intrinsic-size: auto 67px; }
+.find { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 26px; }
+.find .search { min-width: 0; }
+.find .button { flex: none; }
+::view-transition-group(mark) { animation-duration: 0.42s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
 
 /* ガイド */
 .steps { padding: 0; list-style: none; counter-reset: step; }
@@ -122,16 +127,22 @@ p + .steps { margin-top: 28px; }
 .faq dd + dt { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
 
 /* シェーダー */
-.shaders { margin-top: 24px; }
-.shaders summary { list-style: none; }
-.shaders summary::-webkit-details-marker { display: none; }
-.shaders details[open] { padding-bottom: 28px; }
+.shaders > li:first-child .row { border-top: 0; }
+.shaders .row { display: flex; align-items: baseline; gap: 20px; }
+.shaders .row b { flex: 1; min-width: 0; }
+.shaders .row::after { align-self: center; }
+.shaders div.row::after { content: ""; flex: none; width: 14px; }
+.shaders details > :last-child { margin-bottom: 0; padding-bottom: 28px; }
 .shaders .pairs { margin-top: 6px; }
 
 /* まとめて調べる */
 .pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .over .panel:first-child { outline: 2px dashed var(--ink); outline-offset: 16px; }
-@media (hover: none) { .drop { display: none; } }
+.phone { display: none; }
+@media (hover: none) {
+  .drop { display: none; }
+  .phone { display: block; }
+}
 .state:not(:empty) { margin-top: 28px; font-size: 20px; }
 #result { scroll-margin-top: var(--head); outline: 0; }
 .tabs + .tabs { margin-top: 20px; }
@@ -144,7 +155,8 @@ p + .steps { margin-top: 28px; }
 
 @media (hover: hover) {
   .crumbs a:hover,
-  tbody a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+  tbody a:hover,
+  .packs tr:hover a { text-decoration: underline; text-decoration-thickness: 1px; }
 }
 @media (max-width: 899px) {
   .panel,

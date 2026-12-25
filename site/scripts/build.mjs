@@ -34,6 +34,8 @@ const SOURCES = {
   homeJs: "src/assets/home.js",
   checkJs: "src/assets/check.js",
   shadersJs: "src/assets/shaders.js",
+  landingJs: "src/assets/landing.js",
+  guideJs: "src/assets/guide.js",
 };
 
 const IMAGE_SOURCES = {
@@ -76,6 +78,8 @@ for (const [key, source] of Object.entries(SOURCES)) {
   const built = await esbuild.build({
     entryPoints: [source],
     minify: true,
+    bundle: true,   // tabs.js など共通の部品を取り込む
+    format: ext === ".js" ? "iife" : undefined,
     write: false,
     legalComments: "none",
     loader: { ".css": "css", ".js": "js" },
@@ -179,9 +183,14 @@ async function loadReleaseDataText() {
 }
 
 const payload = JSON.parse(await loadReleaseDataText());
+const LOADERS = Object.keys(payload.loaders || {});
 // MOD名の前後の空白（例: " Integrated Dungeons and Structures"）がtitleや見出しに出ないようにする。
 for (const mod of Array.isArray(payload.mods) ? payload.mods : []) {
   if (mod && typeof mod.name === "string") mod.name = mod.name.trim();
+  // MODローダーの並びを、どのページでも同じ順にそろえる
+  for (const { key } of payload.versions || []) {
+    if (Array.isArray(mod?.[key])) mod[key].sort((a, b) => LOADERS.indexOf(a) - LOADERS.indexOf(b));
+  }
 }
 const { files, counts } = prerenderSite(payload, html);
 let totalBytes = 0;

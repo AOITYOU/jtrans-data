@@ -1,5 +1,7 @@
 /* MODをまとめて調べるページ。選んだ jar の目次とMODの情報だけをブラウザの中で読み、
    /api/mods.json の対応一覧と突き合わせる。ファイルはどこにも送らない。 */
+import { press, refresh } from "./tabs.js";
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => {
@@ -139,8 +141,8 @@
   };
   const draw = async () => {
     const index = await list;
-    versionTabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === v)));
-    loaderTabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === l)));
+    press(versionTabs, v);
+    press(loaderTabs, l);
     const own = jars.find((jar) => jar.ids.includes("jtrans"));
     const done = [], built = [], left = [], silent = [], failed = [];
     [...jars].sort((a, b) => a.name.localeCompare(b.name, "ja", { numeric: true })).forEach((jar) => {
@@ -214,8 +216,8 @@
   }
   // フォルダを選べないブラウザ（スマホなど）では、ファイル選択だけにする
   if (!("webkitdirectory" in $("folder"))) $("folderButton").hidden = true;
-  versionTabs.forEach((tab, i) => tab.addEventListener("click", () => { v = i; draw(); }));
-  loaderTabs.forEach((tab, i) => tab.addEventListener("click", () => { l = i; draw(); }));
+  versionTabs.forEach((tab, i) => tab.addEventListener("click", () => { v = i; draw().then(() => refresh(groups)); }));
+  loaderTabs.forEach((tab, i) => tab.addEventListener("click", () => { l = i; draw().then(() => refresh(groups)); }));
 
   /* フォルダやファイルを落としたとき */
   const walk = async (entry, path = "") => {

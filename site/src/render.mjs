@@ -504,7 +504,7 @@ function isIndexableModpack(pack) {
   return total >= 50;
 }
 function modpackLoaders(payload, pack) {
-  return asList(pack.loaders).flatMap((code) => String(code).split("")).map((code) => payload.loaders?.[code]?.label || code).filter((v, i, a) => a.indexOf(v) === i);
+  return asList(pack.loaders).map((code) => payload.loaders?.[code]?.label || code).filter((v, i, a) => a.indexOf(v) === i);
 }
 
 // 翻訳例に並べる原文と訳（src/mod-pairs.json。scripts/mod-samples/make_pairs.py で作る）
@@ -776,8 +776,11 @@ function renderModPage(payload, mod, derived) {
   // 原文との組みが作れない（少なすぎる）MODは、日本語だけを載せる
   const pairs = (MOD_PAIRS[mod.id] || []).map(([en, ja]) => ({ en, ja }));
   const examples = pairs.length && pairs.length >= Math.min(3, samples.length) ? pairTable(pairs) : `<ul class="examples">${samples.map((entry) => `<li>${escapeHTML(entry.ja)}</li>`).join("")}</ul>`;
+  // 種類が分からない訳が半分を超えるときは、内訳を見せても役に立たないので出さない
+  const kinds = Array.isArray(sampleData?.breakdown) ? sampleData.breakdown : [];
+  const breakdown = (kinds.find(([label]) => label === "その他")?.[1] || 0) > sampleData?.keys / 2 ? [] : kinds;
   const samplesHTML = samples.length || pairs.length
-    ? `<section class="panel"><div class="section-head"><h2>翻訳例</h2>${sampleData ? `<p>${formatInteger(sampleData.keys)}件の訳から抜粋</p>` : ""}</div>${examples}${Array.isArray(sampleData?.breakdown) && sampleData.breakdown.length ? breakdownList(sampleData.breakdown.map(([label, count]) => [escapeHTML(label), formatInteger(count)])) : ""}</section>`
+    ? `<section class="panel"><div class="section-head"><h2>翻訳例</h2></div>${examples}${breakdown.length ? breakdownList(breakdown.map(([label, count]) => [escapeHTML(label), formatInteger(count)])) : ""}</section>`
     : "";
   const jsonLd = {
     "@context": "https://schema.org",
@@ -804,7 +807,7 @@ function renderModPage(payload, mod, derived) {
   };
   const notes = Array.isArray(mod.notes) ? mod.notes : [];
   const body = `${crumbs(["対応MOD", "/#supportedMods"], [mod.name])}
-    <div class="page-head"><h1>${escapeHTML(mod.name)}の日本語化</h1><p class="lede">jtransを一緒に入れると、${escapeHTML(mod.name)}の表示が日本語になります。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
+    <div class="page-head"><h1>${escapeHTML(mod.name)}の日本語化</h1><p class="lede">jtransを一緒に入れると、${escapeHTML(mod.name)}の表示が日本語になります。<a class="keep" href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
     ${samplesHTML}
     <section class="panel"><div class="section-head"><h2>対応環境</h2>${mod.addedIn ? `<p>jtrans v${escapeHTML(mod.addedIn)}で追加</p>` : ""}</div><table class="support"><thead><tr><th>バージョン</th><th>MODローダー</th><th>翻訳方式</th><th>翻訳項目</th></tr></thead><tbody>${supportRows}</tbody></table>${disableNs ? `<details><summary>このMODだけ翻訳を止める</summary>${disableSteps(mod.name)}<p>設定ファイルで止める場合は、<code>config/jtrans/translation-control.properties</code> に <code>disabledMods=${escapeHTML(disableNs)}</code> と書きます。</p></details>` : ""}</section>
     ${source.length ? `<section class="panel"><div class="section-head"><h2>配布元</h2></div><div class="sources">${source.map((entry) => `<a class="button" href="${escapeURL(entry.href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(entry.label)}</a>`).join("")}</div></section>` : ""}
@@ -822,7 +825,7 @@ function renderModPage(payload, mod, derived) {
 
 // 左の列に並べるバージョンの数字。トップとバージョン別ページで共通
 function versionLinks(payload, derived, currentKey, withMark = false) {
-  return payload.versions.map((version) => `<a class="ver" href="/minecraft/${encodeURIComponent(version.label)}/" data-version="${escapeHTML(version.label)}"${version.key === currentKey ? ' aria-current="true"' : ""}>${withMark && version.key === currentKey ? `<img class="mark" src="${ASSETS.jtransMon}" alt="">` : ""}<b>${escapeHTML(version.label)}</b>${formatInteger(derived.modsByVersion.get(version.key)?.length || 0)} MOD</a>`).join("");
+  return payload.versions.map((version) => `<a class="ver" href="/minecraft/${encodeURIComponent(version.label)}/" data-version="${escapeHTML(version.label)}"${version.key === currentKey ? ' aria-current="true"' : ""}>${withMark && version.key === currentKey ? `<img class="mark" src="${ASSETS.jtransMon}" width="40" height="40" alt="">` : ""}<b>${escapeHTML(version.label)}</b>${formatInteger(derived.modsByVersion.get(version.key)?.length || 0)} MOD</a>`).join("");
 }
 
 function renderMinecraftLanding(payload, resolved, derived) {
@@ -859,11 +862,11 @@ function renderMinecraftLanding(payload, resolved, derived) {
     <div class="page-head"><h1>${escapeHTML(pageName)}</h1></div>
     <div class="landing">
       <nav class="vers" aria-label="Minecraftのバージョン">${versionLinks(payload, derived, version.key, true)}</nav>
-      <section><nav class="tabs" aria-label="MODローダー">${tabs}</nav><h2 class="sr-only">対応MOD一覧</h2>${list}</section>
+      <section><form class="find" action="/#supportedMods" role="search"><input type="hidden" name="mc" value="${escapeHTML(version.label)}">${loaderCode ? `<input type="hidden" name="loader" value="${escapeHTML(loaderLabel)}">` : ""}<input class="search" type="search" name="q" placeholder="${escapeHTML(version.label)}のMODを検索" aria-label="${escapeHTML(version.label)}のMODを検索" autocomplete="off" enterkeyhint="search" required><button class="button" type="submit">検索</button></form><nav class="tabs" aria-label="MODローダー">${tabs}</nav><h2 class="sr-only">対応MOD一覧</h2>${list}</section>
     </div>`;
   // ローダー別ページ（/minecraft/1.20.1/forge/ など）はバージョン別ページの部分集合で、
   // ほぼ同じMOD一覧の繰り返しになるため noindex にしてサイトマップからも外す（2026-12-04）。
-  return renderShell({ title: `${pageName} | jtrans`, description, canonical, body, jsonLd, robots: loaderCode ? "noindex,follow" : "index,follow" });
+  return renderShell({ title: `${pageName} | jtrans`, description, canonical, body, jsonLd, script: ASSETS.landingJs, robots: loaderCode ? "noindex,follow" : "index,follow" });
 }
 
 function renderModpackPage(payload, pack) {
@@ -890,7 +893,7 @@ function renderModpackPage(payload, pack) {
   const others = modpackList(payload).filter((other) => other.id !== pack.id);
   const facts = [["Minecraft", mc.join("、") || "—"], ...(loaders.length ? [["MODローダー", loaders.join("、")]] : []), ...stats];
   const body = `${crumbs(["MODパック", "/modpacks/"], [name])}
-    <div class="page-head"><h1>${escapeHTML(name)}の日本語化</h1><p class="lede">jtransを入れると、${escapeHTML(name)}の${escapeHTML(what)}が日本語になります。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
+    <div class="page-head"><h1>${escapeHTML(name)}の日本語化</h1><p class="lede">jtransを入れると、${escapeHTML(name)}の${escapeHTML(what)}が日本語になります。<a class="keep" href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
     ${sampleHTML}
     <section class="panel"><div class="section-head"><h2>対応内容</h2></div>${breakdownList(facts)}${notes.length ? `<ul class="notes">${notes.map((n) => `<li>${escapeHTML(n)}</li>`).join("")}</ul>` : ""}${chapters.length ? `<details><summary>クエストの章ごとの件数（${formatInteger(chapters.length)}章）</summary>${breakdownList(chapters.map(([id, n]) => [`<code>${escapeHTML(id)}</code>`, formatInteger(n)]))}</details>` : ""}${pack.settingsName ? `<p class="note">jtransの設定画面では「${escapeHTML(pack.settingsName)}」と表示されます。</p>` : ""}</section>
     <section class="panel"><div class="section-head"><h2>ほかの対応MODパック</h2></div>${linkRows(others.map((other) => [other.name, `/modpacks/${encodeURIComponent(other.id)}/`]))}</section>`;
@@ -926,7 +929,7 @@ function renderModpackIndex(payload) {
   }).join("");
   const description = `jtransが日本語化に対応しているMinecraftのMODパック${formatInteger(packs.length)}件の一覧。クエスト文や独自画面をどこまで翻訳しているか、対応しているパックの版を確認できます。`;
   const body = `${crumbs(["MODパック"])}
-    <div class="page-head"><h1>MODパックの日本語化</h1><p class="lede">jtransは、パック独自のクエスト文や画面も日本語にします。<a href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
+    <div class="page-head"><h1>MODパックの日本語化</h1><p class="lede">jtransは、パック独自のクエスト文や画面も日本語にします。<a class="keep" href="/guide/minecraft-mod-japanese/">入れ方を見る</a></p></div>
     <section class="panel"><div class="section-head"><h2>対応しているMODパック</h2><p>${formatInteger(packs.length)}件</p></div><table class="packs"><thead><tr><th>MODパック</th><th>Minecraft</th><th>パック版</th><th>クエスト文</th><th>独自画面</th></tr></thead><tbody>${rows}</tbody></table><p class="note">一覧にないパックでも、入っているMODの表示は、jtransが対応しているMODなら日本語になります。</p></section>`;
   return renderShell({
     title: "MODパックの日本語化 | 対応パック一覧 - jtrans",
@@ -975,6 +978,7 @@ function renderCheckPage(payload) {
       <section class="panel"><div class="section-head"><h2>フォルダを選ぶ</h2></div>
         <div class="pick"><button class="button" id="folderButton" type="button">modsフォルダを選ぶ</button><button class="button" id="filesButton" type="button">jarファイルを選ぶ</button></div>
         <input id="folder" type="file" webkitdirectory multiple hidden><input id="files" type="file" accept=".jar" multiple hidden>
+        <p class="note phone">modsフォルダのあるパソコンで、このページを開いてください。</p>
         <p class="note drop">フォルダをこのページにドラッグ＆ドロップしても調べられます。</p>
         <p class="note">ファイルはどこにも送信しません。ブラウザの確認画面に「アップロード」と出ることがありますが、中身を読むのはこのブラウザの中だけです。</p>
         <p class="state" id="state" role="status"></p>
@@ -1055,14 +1059,13 @@ function renderGuidePage(payload) {
     <section class="panel"><div class="section-head"><h2>入れ方</h2></div><ol class="steps"><li><span><a href="${download}" target="_blank" rel="noopener noreferrer">CurseForge</a>から、最新のjtransをダウンロード</span></li><li><span><code>.jar</code> ファイルを <code>mods</code> フォルダに入れる</span></li><li><span>Minecraftを起動する（jtrans側の設定は不要）</span></li></ol><p class="note">jtransは1つのファイルで、対応しているすべてのバージョンとMODローダーに使えます。翻訳だけを入れるMODなので、遊びたいMOD本体と、その前提MODは別に入れてください。</p><p class="note">日本語にならないときは<a href="/guide/troubleshooting/">確認ポイント</a>を見てください。</p></section>
     ${compare ? `<section class="panel"><div class="section-head"><h2>翻訳の前後比較</h2></div><div>${compare}</div></section>` : ""}
     <section class="panel"><div class="section-head"><h2>報告・要望</h2></div><p>誤訳・未翻訳の報告や、対応してほしいMODの要望は、CurseForgeのコメント欄へ。MOD名・Minecraftのバージョン・該当の文章があると確認が早くなります。元のMOD作者への問い合わせはご遠慮ください。</p><a class="button" href="${comments}" target="_blank" rel="noopener noreferrer">コメント欄を開く</a>${untranslated.length ? `<details><summary>意図的に翻訳していないもの</summary><ul class="notes">${untranslated.map((note) => `<li>${escapeHTML(normalizeJtransBrand(note))}</li>`).join("")}</ul></details>` : ""}</section>
-    <section class="panel"><div class="section-head"><h2>よくある質問</h2></div><dl class="faq"><dt>一覧にない環境でも使えますか？</dt><dd>言語ファイルの翻訳は、一覧にない環境でも反映される場合があります。ただしMOD側の更新で一部が英語に戻ることがあり、ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。</dd><dt>すべての英語が日本語になりますか？</dt><dd>MODの作りによっては、独自の画面や動的な表示に英語が残る場合があります。</dd><dt>MODパックのクエストも日本語になりますか？</dt><dd>対応しているMODパックでは、クエスト文や独自の画面も日本語になります。<a href="/modpacks/">対応MODパックの一覧</a>から確認できます。</dd><dt>対応MODを探すには？</dt><dd><a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）から確認できます。</dd></dl></section>
-
-  <script>document.querySelectorAll(".compare-range").forEach(function(r){var s=r.closest(".compare-stage");var u=function(){s.style.setProperty("--split",r.value+"%")};r.addEventListener("input",u);u();});</script>`;
+    <section class="panel"><div class="section-head"><h2>よくある質問</h2></div><dl class="faq"><dt>一覧にない環境でも使えますか？</dt><dd>言語ファイルの翻訳は、一覧にない環境でも反映される場合があります。ただしMOD側の更新で一部が英語に戻ることがあり、ハードコードされた文章の翻訳はForge / NeoForgeのみ対応です。</dd><dt>すべての英語が日本語になりますか？</dt><dd>MODの作りによっては、独自の画面や動的な表示に英語が残る場合があります。</dd><dt>MODパックのクエストも日本語になりますか？</dt><dd>対応しているMODパックでは、クエスト文や独自の画面も日本語になります。<a href="/modpacks/">対応MODパックの一覧</a>から確認できます。</dd><dt>対応MODを探すには？</dt><dd><a href="/">トップの検索</a>か、バージョン別の一覧（${versions.map((v) => `<a href="/minecraft/${encodeURIComponent(v)}/">${escapeHTML(v)}</a>`).join("・")}）から確認できます。</dd></dl></section>`;
   return renderShell({
     title: "Minecraft MOD 日本語化ガイド - jtransの入れ方と報告窓口",
     description,
     canonical,
     body,
+    script: ASSETS.guideJs,
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "Article",
@@ -1077,12 +1080,14 @@ function renderGuidePage(payload) {
 }
 
 const DOWNLOAD = "https://www.curseforge.com/minecraft/mc-mods/jtrans";
-// トップは紋が冒頭にあるので、上部には置かない（withMark = false）
+const MENU = '<a href="/check/">まとめて調べる</a><a href="/modpacks/">MODパック</a><a href="/shaders/">シェーダー</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a>';
+// トップは紋が冒頭にあるので、上部には置かない（withMark = false）。
+// 幅がせまいときは上部の帯にリンクが入らないので、すぐ下の .menu に並べる
 function siteHeader(withMark) {
-  return `<header class="mast"><div class="wrap"><a class="brand" href="/">${withMark ? `<img src="${ASSETS.jtransMon}" width="30" height="30" alt="">` : ""}All Japanese Translate</a><nav aria-label="メニュー"><a href="/check/">まとめて調べる</a><a href="/modpacks/">MODパック</a><a href="/shaders/">シェーダー</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a class="download" href="${DOWNLOAD}" target="_blank" rel="noopener noreferrer"><span class="long">CurseForgeで</span>ダウンロード</a></nav></div></header>`;
+  return `<header class="mast"><div class="wrap"><a class="brand" href="/">${withMark ? `<img src="${ASSETS.jtransMon}" width="30" height="30" alt="">` : ""}All Japanese Translate</a><nav aria-label="メニュー">${MENU}<a class="download" href="${DOWNLOAD}" target="_blank" rel="noopener noreferrer"><span class="long">CurseForgeで</span>ダウンロード</a></nav></div></header><nav class="menu wrap" aria-label="メニュー">${MENU}</nav>`;
 }
 function siteFooter() {
-  return `<footer class="foot"><div class="wrap"><p>各MODとは独立した非公式の翻訳MODです。© 2026 aoityou</p><nav aria-label="フッター"><a href="/check/">まとめて調べる</a><a href="/modpacks/">MODパック</a><a href="/shaders/">シェーダー</a><a href="/guide/minecraft-mod-japanese/">導入ガイド</a><a href="/guide/troubleshooting/">日本語にならないとき</a><a href="${DOWNLOAD}/files/all" target="_blank" rel="noopener noreferrer">更新履歴</a><a href="${DOWNLOAD}/comments" target="_blank" rel="noopener noreferrer">報告・要望</a><a href="https://github.com/AOITYOU/jtrans-data" target="_blank" rel="noopener noreferrer">対応データ</a></nav></div></footer>`;
+  return `<footer class="foot"><div class="wrap"><p>各MODとは独立した非公式の翻訳MODです。<span>© 2026 aoityou</span></p><nav aria-label="フッター">${MENU}<a href="/guide/troubleshooting/">日本語にならないとき</a><a href="${DOWNLOAD}/files/all" target="_blank" rel="noopener noreferrer">更新履歴</a><a href="${DOWNLOAD}/comments" target="_blank" rel="noopener noreferrer">報告・要望</a><a href="https://github.com/AOITYOU/jtrans-data" target="_blank" rel="noopener noreferrer">対応データ</a></nav></div></footer>`;
 }
 
 function renderShell({ title, description, canonical, body, jsonLd = null, robots = "index,follow", script = "" }) {
@@ -1092,7 +1097,7 @@ function renderShell({ title, description, canonical, body, jsonLd = null, robot
 <title>${escapeHTML(title)}</title><meta name="description" content="${escapeHTML(description)}"><meta name="robots" content="${escapeHTML(robots)}">${canonical ? `<link rel="canonical" href="${escapeURL(canonical)}">` : ""}
 <meta name="theme-color" content="#ffffff"><meta property="og:type" content="website"><meta property="og:site_name" content="All Japanese Translate"><meta property="og:title" content="${escapeHTML(title)}"><meta property="og:description" content="${escapeHTML(description)}">${canonical ? `<meta property="og:url" content="${escapeURL(canonical)}">` : ""}<meta property="og:image" content="https://jtrans.aoiserver.com/og-image-5.png"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHTML(title)}"><meta name="twitter:description" content="${escapeHTML(description)}"><meta name="twitter:image" content="https://jtrans.aoiserver.com/og-image-5.png">
 <link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">${structured}
-${FONT_LINKS}<link rel="stylesheet" href="${ASSETS.base}"><link rel="stylesheet" href="${ASSETS.pages}">${script ? `<script src="${script}" defer></script>` : ""}</head><body><a class="skip" href="#main">本文へ</a>${siteHeader(true)}<main class="wrap" id="main" tabindex="-1">${body}</main>${siteFooter()}</body></html>`;
+${FONT_LINKS}<link rel="stylesheet" href="${ASSETS.base}"><link rel="stylesheet" href="${ASSETS.pages}">${script ? `<script src="${script}" defer${script === ASSETS.landingJs ? ' blocking="render"' : ""}></script>` : ""}</head><body><a class="skip" href="#main">本文へ</a>${siteHeader(true)}<main class="wrap" id="main" tabindex="-1">${body}</main>${siteFooter()}</body></html>`;
 }
 
 function escapeScriptJSON(value) {
@@ -1172,6 +1177,15 @@ export function buildBadgeStats(payload) {
   };
 }
 
+// release-data の reason は作業用の記録なので、見る人に向けた文に置き換える
+function excludedReason(reason = "") {
+  if (/通常langなし/.test(reason)) return "言語ファイルのないMODです。";
+  if (/元MODのMinecraft要求/.test(reason)) return "jtransが対応しているMinecraftのバージョンでは使えないMODです。";
+  if (/表示テキストを持たない/.test(reason)) return "翻訳する文章がないか、もともと日本語に対応しているMODです。";
+  if (/ライブラリ/.test(reason)) return "ほかのMODを動かすための土台になるMODです。";
+  return "まだ翻訳していません。";
+}
+
 // トップの一覧（検索・絞り込み）が読む軽いデータ。/api/release-data.json は5MBあるので使わない。
 // mods の1件: [名前, id, 対応, 名前以外の検索語]。対応はバージョンごとに1文字で、
 // 対応するMODローダー（loaders の順）を16進の1桁で表す。
@@ -1186,7 +1200,10 @@ export function buildModIndex(payload) {
     const row = [mod.name, mod.id, support, extra, readingOf(mod.name, READINGS)];
     return isFresh(mod, payload) ? [...row, 1] : row;
   });
-  const excluded = (payload.excludedMods || []).filter((item) => item?.name).map((item) => [item.name, item.reason || ""]);
+  // 一部のバージョンだけ対象外のMODは、対応MODとして一覧にあるので出さない
+  const plain = (name) => name.toLowerCase().replace(/\s/g, "");
+  const listed = new Set([...mods.map((mod) => plain(mod[0])), "examplemod"]);
+  const excluded = (payload.excludedMods || []).filter((item) => item?.name && !listed.has(plain(item.name))).map((item) => [item.name, excludedReason(item.reason)]);
   return { versions: versions.map((version) => version.label), loaders: codes.map((code) => payload.loaders[code].label), mods, excluded, shaders: SHADERS.map((item) => [item.name, item.id, readingOf(item.name, READINGS)]) };
 }
 
@@ -1258,7 +1275,7 @@ function renderHomeHTML(payload, derived, template) {
 
 function render404HTML() {
   return renderShell({
-    title: "404 | jtrans",
+    title: "ページが見つかりません - jtrans",
     description: "ページが見つかりません",
     canonical: null,
     robots: "noindex,follow",

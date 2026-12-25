@@ -1,5 +1,7 @@
 /* トップページ：検索・バージョン切り替え・一覧と、冒頭の紋の動き。
    一覧のデータは /api/mods.json（ビルド時に作る軽い一覧）。 */
+import { press, refresh } from "./tabs.js";
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => {
@@ -20,7 +22,7 @@
   const others = $("others"), otherRows = $("otherRows"), shaders = $("shaders"), shaderRows = $("shaderRows"), fresh = $("fresh"), live = $("live");
   // v・l は並び順の番号。-1 は「すべて」
   const state = { q: "", v: vers.findIndex((ver) => ver.hasAttribute("aria-current")) - 1, l: -1, fresh: false, n: PAGE };
-  let data = null;
+  let data = null, back = null;
   let turn = 0;
 
   // カタカナの書き方の違い（ディライト／デライト、メイド／メード、ヴ／ブ、っ・ーの有無など）をそろえる
@@ -69,7 +71,7 @@
 
   const mark = () => {
     vers.forEach((ver, i) => (i - 1 === state.v ? ver.setAttribute("aria-current", "true") : ver.removeAttribute("aria-current")));
-    tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i - 1 === state.l)));
+    press(tabs, state.l + 1);
     fresh?.setAttribute("aria-pressed", String(state.fresh));
   };
   const save = () => {
@@ -114,11 +116,7 @@
     otherRows.replaceChildren(...rest.slice(0, state.fresh ? undefined : 12).map((mod) => row(mod, -1, -1)));
     others.hidden = !rest.length;
 
-    excluded.replaceChildren(...out.map(([name, reason]) => {
-      const item = el("details");
-      item.append(el("summary", "", `${name}は対象外です`), el("p", "", reason));
-      return item;
-    }));
+    excluded.replaceChildren(...out.map(([name, reason]) => el("p", "", `${name}は対象外です。${reason}`)));
     excluded.hidden = !out.length;
 
     shaderRows.replaceChildren(...shader.slice(0, 12).map(([name, id]) => {
@@ -140,6 +138,7 @@
     Object.assign(state, next, { n: PAGE });
     draw();
     save();
+    if (!("q" in next)) refresh(rows, otherRows);
   };
 
   const params = new URLSearchParams(location.search);
@@ -150,6 +149,12 @@
   state.l = loaders.indexOf(params.get("loader"));
   state.fresh = Boolean(fresh) && params.get("new") === "1";
   state.q = search.value = params.get("q") || "";
+  // MODのページから戻ったときは、「もっと見る」で広げた件数とスクロール位置も戻す
+  if (history.state?.n) {
+    state.n = history.state.n;
+    back = history.state.y;
+  }
+  addEventListener("pagehide", () => history.replaceState({ n: state.n, y: scrollY }, ""));
   mark();
 
   let timer = 0;
@@ -160,8 +165,11 @@
   tabs.forEach((tab, i) => tab.addEventListener("click", () => change({ l: i - 1 })));
   fresh?.addEventListener("click", () => change({ fresh: !state.fresh }));
   more.addEventListener("click", () => {
+    const from = state.n;
     state.n += PAGE;
     draw();
+    refresh(...[...rows.children].slice(from));
+    if (more.hidden) rows.children[from]?.firstElementChild.focus({ preventScroll: true });
   });
   vers.forEach((ver, i) => ver.addEventListener("click", (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
@@ -186,6 +194,7 @@
       json.shaders.forEach((item) => { item.key = `${key(item[0])} ${key(item[2])}`; });
       data = json;
       draw();
+      if (back && Math.abs(scrollY - back) > 2) window.scrollTo(0, back);
     })
     .catch(() => { $("failed").hidden = false; });
 
