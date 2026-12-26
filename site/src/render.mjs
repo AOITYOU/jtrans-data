@@ -28,7 +28,7 @@ export function setAssetManifest(manifest) {
   }
 }
 // 書体は ぷ.com から。書かれるたびに、開いている画面の字も変わる
-const fontLinks = () => `<link rel="preconnect" href="https://xn--39j.com" crossorigin><script>${ASSETS.fontJs}</script><link rel="preload" href="${ASSETS.kanji}" as="font" type="font/woff2" crossorigin>`;
+const fontLinks = () => `${ASSETS.fontHead}<link rel="preload" href="${ASSETS.kanji}" as="font" type="font/woff2" crossorigin>`;
 const NAME_COLLATOR = new Intl.Collator("ja", { numeric: true });
 
 // v1.8.0 keeps the long-standing 1.20.1 / 1.21.1 directory in `mods[]`, while

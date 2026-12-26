@@ -72,9 +72,8 @@ for (const source of Object.values(IMAGE_SOURCES)) {
 }
 
 const manifest = {};
-// <head> に直接書き込む読み込み用のコードと、先に読む仮の漢字
-const font = await esbuild.build({ entryPoints: ["src/assets/font.js"], minify: true, write: false, target: ["es2022", "chrome111", "firefox111", "safari16"] });
-manifest.fontJs = font.outputFiles[0].text.trim();
+// 全ページの <head> に入れる ぷの字 の読み込み（punoji 側で用意したものをそのまま使う）と、先に読む仮の漢字
+manifest.fontHead = (await readFile("src/punoji-head.html", "utf8")).trim();
 manifest.kanji = (await readFile("src/assets/kanji.css", "utf8")).match(/url\(([^)]+)\)/)[1];
 for (const [key, source] of Object.entries(SOURCES)) {
   const ext = extname(source);

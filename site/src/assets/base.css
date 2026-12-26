@@ -19,7 +19,7 @@
   --fill-2: #e4e4e4;
   --beni: #c50413;
 
-  /* 書体は ぷの字。--puno は font.js が入れる。つながらないときは次の書体で出る。
+  /* 書体は ぷの字。--puno は punoji-head.html が入れる。つながらないときは次の書体で出る。
      太さは1種類なので、見出しは太字指定でブラウザに太らせる */
   --sans: var(--puno, "Hiragino Sans"), "Hiragino Sans", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
 
