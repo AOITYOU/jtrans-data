@@ -11,6 +11,8 @@
    - ビルドは push されたコミットの `../jtrans-release-data.json` を使う
 3. サイト・`/api/release-data.json`・バッジ（badge.aoiserver.com）が新しいデータになる
 
+`release.date` には公開日（例 `2026-12-27`）を入れる。空のときは、データを上げた日で補う。
+
 ## しくみ（v7）
 
 - `scripts/build.mjs` が release-data から全ページ（MOD・環境・ガイド・トップ）・

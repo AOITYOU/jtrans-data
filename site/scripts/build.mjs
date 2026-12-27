@@ -21,6 +21,7 @@
 // 必ずファイル名も変わる必要がある。手作業だと変え忘れて最大1年間
 // 古いファイルが配られるので、ここで機械的にやる。
 
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -161,6 +162,17 @@ setWordReadings(JSON.parse(await readFile("src/word-readings.json", "utf8")));
 setShaders(JSON.parse(await readFile("src/shaders.json", "utf8")).shaders);
 setHeroPhrases(JSON.parse(await readFile("src/hero-phrases.json", "utf8")));
 
+// release.date が空だと、バッジ（/stats と /lastupdated）が badge error になる。
+// 空のときは、データのファイルを最後に上げた日（日本時間）を使う
+function uploadedDate() {
+  const day = (time) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(time);
+  try {
+    const time = execFileSync("git", ["log", "-1", "--format=%cI", "--", "../jtrans-release-data.json"], { encoding: "utf8" }).trim();
+    if (time) return day(new Date(time));
+  } catch { /* git がない環境 */ }
+  return day(new Date());
+}
+
 async function loadReleaseDataText() {
   const localFile = process.env.JTRANS_DATA_FILE ||
     (existsSync("../jtrans-release-data.json") ? "../jtrans-release-data.json" : "");
@@ -187,6 +199,10 @@ async function loadReleaseDataText() {
 }
 
 const payload = JSON.parse(await loadReleaseDataText());
+if (!/^\d{4}-\d{2}-\d{2}/.test(String(payload.release?.date ?? ""))) {
+  payload.release = { ...payload.release, date: uploadedDate() };
+  console.warn(`release.date が空なので、データを上げた日（${payload.release.date}）で補いました`);
+}
 const LOADERS = Object.keys(payload.loaders || {});
 // つながって読みにくい名前は正式名で見せる（scripts/names/make_names.py で作る）
 const NAMES = JSON.parse(await readFile("src/mod-names.json", "utf8"));
