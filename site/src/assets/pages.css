@@ -4,9 +4,9 @@
 .page-head { padding: clamp(28px, 4.5vw, 72px) 0 clamp(36px, 5vw, 80px); }
 .page-head h1 {
   font-size: clamp(36px, 5vw, 84px);
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.2;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 .lede { max-width: 42em; margin-top: 20px; color: var(--ink-2); font-size: 18px; }
@@ -30,7 +30,7 @@
 .panel p + p { margin-top: 14px; }
 .panel > .button { justify-self: start; margin-top: 24px; }
 .panel .note { margin-top: 20px; color: var(--ink-3); font-size: 15px; }
-code { padding: 0 6px 2px; background: var(--fill); font: inherit; overflow-wrap: anywhere; }
+code { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; }
 pre { margin: 20px 0; padding: 16px 20px; overflow-x: auto; background: var(--fill); }
 
 .panel > .rows li:first-child .row { padding-top: 0; border-top: 0; }
@@ -40,9 +40,9 @@ table { width: 100%; border-collapse: collapse; }
 thead th { padding: 0 24px 12px 0; color: var(--ink-3); font-size: 15px; font-weight: 400; text-align: left; white-space: nowrap; }
 tbody th,
 tbody td { padding: 16px 24px 16px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: baseline; }
-tbody th { font-weight: 500; }
+tbody th { font-weight: 700; }
 tbody a { text-decoration: none; }
-.support th { font-size: 40px; font-weight: 300; line-height: 1.2; letter-spacing: -0.03em; white-space: nowrap; }
+.support th { font-size: 40px; font-weight: 400; line-height: 1.2; letter-spacing: -0.03em; white-space: nowrap; }
 .support thead th { font-size: 15px; font-weight: 400; letter-spacing: 0; }
 .support td,
 .packs td { font-variant-numeric: tabular-nums; }
@@ -50,7 +50,7 @@ tbody a { text-decoration: none; }
 .packs tbody tr { position: relative; }
 .packs tbody a::after { content: ""; position: absolute; inset: 0; }
 .pairs td { width: 50%; padding-block: 14px; font-size: 18px; line-height: 1.7; overflow-wrap: anywhere; }
-.pairs td[lang="en"] { color: #767676; }
+.pairs td[lang="en"] { color: var(--ink-3); }
 .examples { padding: 0; list-style: none; }
 .examples li { padding: 14px 0; border-top: 1px solid var(--line); font-size: 18px; line-height: 1.7; }
 .examples li:first-child { padding-top: 0; border-top: 0; }
@@ -58,7 +58,7 @@ tbody a { text-decoration: none; }
 .breakdown { display: flex; flex-wrap: wrap; gap: 8px 36px; }
 .breakdown div { display: flex; gap: 10px; }
 .breakdown dt { color: var(--ink-3); }
-.breakdown dd { font-weight: 500; font-variant-numeric: tabular-nums; }
+.breakdown dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 table + .breakdown,
 .examples + .breakdown { margin-top: 12px; padding-top: 24px; border-top: 1px solid var(--line); }
 .sources { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -103,7 +103,7 @@ table + details { margin-top: 0; }
 p + .steps { margin-top: 28px; }
 .steps + p { margin-top: 12px; }
 .steps li:first-child { padding-top: 0; border-top: 0; }
-.steps li::before { content: counter(step); font-size: 48px; font-weight: 300; line-height: 1.2; }
+.steps li::before { content: counter(step); font-size: 48px; font-weight: 400; line-height: 1.2; }
 .apps > details:first-child > summary { padding-top: 0; border-top: 0; }
 .apps summary { font-size: 20px; font-weight: 700; }
 .apps .steps { margin-top: 10px; }

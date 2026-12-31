@@ -27,8 +27,7 @@ export function setAssetManifest(manifest) {
     if (!manifest[key]) throw new Error(`asset manifest is missing ${key}`);
   }
 }
-// 書体は ぷ.com から。書かれるたびに、開いている画面の字も変わる
-const fontLinks = () => `${ASSETS.fontHead}<link rel="preload" href="${ASSETS.kanji}" as="font" type="font/woff2" crossorigin>`;
+const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700&display=swap">`;
 const NAME_COLLATOR = new Intl.Collator("ja", { numeric: true });
 
 // v1.8.0 keeps the long-standing 1.20.1 / 1.21.1 directory in `mods[]`, while
@@ -1131,9 +1130,9 @@ function renderShell({ title, description, canonical, body, jsonLd = null, robot
   return `<!doctype html>
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHTML(title)}</title><meta name="description" content="${escapeHTML(description)}"><meta name="robots" content="${escapeHTML(robots)}">${canonical ? `<link rel="canonical" href="${escapeURL(canonical)}">` : ""}
-<meta name="theme-color" content="#ffffff"><meta property="og:type" content="website"><meta property="og:site_name" content="All Japanese Translate"><meta property="og:title" content="${escapeHTML(title)}"><meta property="og:description" content="${escapeHTML(description)}">${canonical ? `<meta property="og:url" content="${escapeURL(canonical)}">` : ""}<meta property="og:image" content="https://jtrans.aoiserver.com/og-image-5.png"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHTML(title)}"><meta name="twitter:description" content="${escapeHTML(description)}"><meta name="twitter:image" content="https://jtrans.aoiserver.com/og-image-5.png">
+<meta name="theme-color" content="#f3f1eb"><meta property="og:type" content="website"><meta property="og:site_name" content="All Japanese Translate"><meta property="og:title" content="${escapeHTML(title)}"><meta property="og:description" content="${escapeHTML(description)}">${canonical ? `<meta property="og:url" content="${escapeURL(canonical)}">` : ""}<meta property="og:image" content="https://jtrans.aoiserver.com/og-image-6.png"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHTML(title)}"><meta name="twitter:description" content="${escapeHTML(description)}"><meta name="twitter:image" content="https://jtrans.aoiserver.com/og-image-6.png">
 <link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">${structured}
-${fontLinks()}<link rel="stylesheet" href="${ASSETS.base}"><link rel="stylesheet" href="${ASSETS.pages}">${script ? `<script src="${script}" defer${script === ASSETS.landingJs ? ' blocking="render"' : ""}></script>` : ""}</head><body><a class="skip" href="#main">本文へ</a>${siteHeader(true)}<main class="wrap" id="main" tabindex="-1">${body}</main>${siteFooter()}</body></html>`;
+${FONT_LINKS}<link rel="stylesheet" href="${ASSETS.base}"><link rel="stylesheet" href="${ASSETS.pages}">${script ? `<script src="${script}" defer${script === ASSETS.landingJs ? ' blocking="render"' : ""}></script>` : ""}</head><body><a class="skip" href="#main">本文へ</a>${siteHeader(true)}<main class="wrap" id="main" tabindex="-1">${body}</main>${siteFooter()}</body></html>`;
 }
 
 function escapeScriptJSON(value) {
@@ -1285,7 +1284,7 @@ function renderHomeHTML(payload, derived, template) {
   const supported = derived.supportedLoadersByVersion.get(current.key);
   const all = `<a class="ver" href="/#supportedMods"><b>すべて</b>${formatInteger(ordered.length)} MOD</a>`;
   const parts = {
-    FONTS: fontLinks(),
+    FONTS: FONT_LINKS,
     HEADER: siteHeader(false),
     PHRASES: heroField(payload.mods),
     PAIR: heroPair(payload.mods),

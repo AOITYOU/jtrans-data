@@ -330,7 +330,7 @@ import { press, refresh } from "./tabs.js";
           held += dt;
           if (held > BREAK) held = stop = 0;
         }
-      } else wait += document.documentElement.classList.contains("wait") ? 0 : dt;
+      } else wait += dt;
     }
     if (grow.v > 0.02) to = 1;   // 輪が大きいうちは紋を閉じない
     to *= clamp(1 - p * 3);
@@ -433,11 +433,6 @@ import { press, refresh } from "./tabs.js";
     wake();
   };
   addEventListener("resize", again);
-  // 書体はあとから届き、字も書き足される。横幅が変わったときだけ測り直す
-  let width = 0, due = 0;
-  const line = field.querySelector(".line") ?? field;
-  const refit = () => { due = 0; const now = line.scrollWidth; if (now !== width) { width = now; again(); } };
-  document.fonts?.ready.then(refit);
-  document.fonts?.addEventListener("loadingdone", () => { due ||= setTimeout(refit, 120); });
+  document.fonts?.ready.then(again);
   wake();
 })();

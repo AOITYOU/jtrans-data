@@ -35,7 +35,7 @@
 | `src/hero-phrases.json` | トップの冒頭に並べる原文・訳・MODのID（手で編集する）。jar の訳と一致する対だけを使い、長さが釣り合うものを選ぶ。`tour` は自動で見せる順番。替えたら `scripts/og-image.html` の文と画像も替える |
 | `scripts/wordmark.py` | ロゴタイプ（All Japanese Translate）をSVGに書き出す。サイトでは使っていない |
 | `static/jtrans-mon.svg` | 紋（ロゴ）の元データ。色は #C50413 |
-| `static/og-image-5.png` | SNS共有用の画像（1200×630）。元は `scripts/og-image.html` |
+| `static/og-image-6.png` | SNS共有用の画像（1200×630）。元は `scripts/og-image.html` |
 
 ### 見た目の決まり（2026-12-25 から）
 
@@ -64,15 +64,10 @@ MODページは全件生成するが、Google検索に出す（index・サイト
   2026-12-25 は、対訳が6組以上ある人気MOD（Modrinthのダウンロード数と知名度で選定）を24件足した。
 - 2026-12-22 から、上の一覧にあっても「翻訳例」が5件未満のMODページは `noindex`（`render.mjs` の `MIN_INDEX_SAMPLES`）。
 
-## 書体
+## 背景の紙
 
-和文も英数字も ぷの字（punoji リポジトリ、https://ぷ.com）。`src/assets/base.css` の `--sans` で使う。
-
-- **手書きの字**: ぷ.com の `live.js` が、ページで使う字だけを受け取る。書き足された字も、開いている画面にそのまま出る。
-- **読み込み方**: `src/punoji-head.html` を全ページの `<head>` に入れる。punoji 側で用意したものなので、変えるときはファイルごと入れ替える。そろうまで文字を出さない（3秒で打ち切り、端末の書体で出す）。
-- **仮の漢字**: まだ手書きのない漢字のうち、このサイトで使う分を `static/fonts/` に置く。よく出る字を1つ目のファイルに集めてある。
-  作り直すときは `npm run build` のあとに `python3 scripts/fonts/make_kanji.py punojiリポジトリのフォルダ` を実行し、もう一度ビルドする。
-  手書きの字ができれば、そちらが先に使われる。
+和紙の地紋 `static/paper/paper-1.webp` を、`src/assets/base.css` の `--paper` で敷く。作り方は `scripts/paper/make_paper.py`。
+1年間保存させているので、絵柄を変えるときはファイル名の番号を上げる。
 
 ## 導入ガイドの手順
 

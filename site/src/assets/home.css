@@ -12,18 +12,18 @@
 .field.whole { cursor: pointer; }
 .field > div { position: absolute; inset: 0; }
 .field .en { color: var(--pale); }
-.field .ja { background: var(--bg); clip-path: circle(0 at 0 0); }
+.field .ja { background: var(--paper); clip-path: circle(0 at 0 0); }
 .line { display: flex; gap: 1.2em; height: 1.367em; margin-left: var(--o); }
 .line span { display: grid; flex: none; white-space: nowrap; }
 .line b, .line i { grid-area: 1 / 1; font-style: normal; }
-.line b { font-weight: 300; }
-.line i { font-weight: 500; letter-spacing: 0; }
+.line b { font-weight: 400; }
+.line i { font-weight: 700; letter-spacing: 0; }
 .en i, .ja b { visibility: hidden; }
 
 /* のぞいている文の原文・訳・MOD名 */
 .pair { display: flex; align-items: baseline; gap: 4px 28px; height: 72px; padding-top: 22px; font-size: 20px; line-height: 1.5; white-space: nowrap; }
 .pair span { color: var(--ink-2); }
-.pair b { font-weight: 500; }
+.pair b { font-weight: 700; }
 .pair i { margin-left: auto; color: var(--ink-3); font-size: 17px; font-style: normal; }
 
 /* 紋：冒頭ではのぞき穴、スクロールすると選んだバージョンの印になる（home.js） */
