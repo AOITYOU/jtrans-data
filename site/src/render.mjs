@@ -27,7 +27,7 @@ export function setAssetManifest(manifest) {
     if (!manifest[key]) throw new Error(`asset manifest is missing ${key}`);
   }
 }
-const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700&display=swap">`;
+const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=LINE+Seed+JP:wght@400;700&display=swap">`;
 const NAME_COLLATOR = new Intl.Collator("ja", { numeric: true });
 
 // v1.8.0 keeps the long-standing 1.20.1 / 1.21.1 directory in `mods[]`, while

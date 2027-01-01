@@ -23,6 +23,8 @@
   /* 和文も英数字も LINE Seed JP。太さは 400 と 700 の2つだけ使う。
      等幅はファイル名や翻訳キーだけ */
   --sans: "LINE Seed JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  /* 大きい文字（冒頭に並ぶ文、紹介文、ページの題名）だけ。線が細いので、小さい文字には使わない。太さは 400 と 600 */
+  --display: "Klee One", var(--sans);
   --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, Menlo, monospace;
 
   --head: 76px;
